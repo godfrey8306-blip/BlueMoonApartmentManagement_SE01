@@ -1,0 +1,14 @@
+Code: 59f1994 (trước khi sửa) + bộ test. Lệnh: dotnet test tests/BlueMoon.API.Tests
+
+  Passed TC-PAY-03 Số tiền vượt nợ, bằng 0 hoặc âm bị từ chối(amount: 100000,00999999999, expected: Conflict) [1 s]
+  Passed TC-PAY-03 Số tiền vượt nợ, bằng 0 hoặc âm bị từ chối(amount: -1, expected: BadRequest) [62 ms]
+  Passed TC-PAY-03 Số tiền vượt nợ, bằng 0 hoặc âm bị từ chối(amount: 0, expected: BadRequest) [36 ms]
+  Failed TC-PAY-05 Nhiều người cùng thu một khoản → chỉ một phiếu thành công (BUG-01) [529 ms]
+Expected: 100000
+Actual:   800000,00
+  Passed TC-PAY-04 Không thu khoản của căn hộ khác [42 ms]
+  Passed TC-PAY-02 Nộp một phần → PartiallyPaid, nộp nốt → Paid [98 ms]
+  Passed TC-PAY-01 Nộp đủ → khoản chuyển sang Paid [65 ms]
+Total tests: 7
+     Passed: 6
+     Failed: 1

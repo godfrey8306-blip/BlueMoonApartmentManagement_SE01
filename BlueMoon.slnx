@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BlueMoon.API/BlueMoon.API.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BlueMoon.API.Tests/BlueMoon.API.Tests.csproj" />
+  </Folder>
+</Solution>
