@@ -123,8 +123,15 @@ export interface ResidentHistoryFilter {
 }
 
 // ── Fee categories ───────────────────────────────────────────
+export interface FeePrice {
+  unitPrice: number
+  effectiveFrom: string
+  createdAt: string
+  createdBy?: string | null
+}
 export interface FeeCategory {
   id: number
+  code: string
   name: string
   description: string | null
   unit: string
@@ -132,8 +139,12 @@ export interface FeeCategory {
   calculationMethod: string
   isMandatory: boolean
   isActive: boolean
+  /** Lịch sử giá, mới nhất trước (gồm cả giá hẹn cho tương lai). */
+  prices: FeePrice[]
 }
 export interface FeeCategoryCreateInput {
+  code: string
+  effectiveFrom?: string | null
   name: string
   description: string | null
   unit: string
@@ -421,8 +432,77 @@ export interface FeeChargeGenerateResult {
   existingCount: number
   createdCount: number
   totalAmount: number
+  unitPrice: number
   dueDate: string
   rows: FeeChargeGenerateRow[]
+}
+
+// ── Thu hộ điện, nước, internet ──────────────────────────────
+export interface ProviderBillInputRow {
+  apartmentCode: string
+  amount: number
+}
+export interface ProviderBillInput {
+  feeCollectionId: number
+  feeCategoryId: number
+  dueDate?: string | null
+  preview: boolean
+  rows: ProviderBillInputRow[]
+}
+export interface ProviderBillResult {
+  preview: boolean
+  errorCount: number
+  totalAmount: number
+  dueDate: string
+  rows: { line: number; apartmentCode: string; amount: number; error?: string | null }[]
+}
+
+// ── Phương tiện ──────────────────────────────────────────────
+export type VehicleType = 'Motorbike' | 'Car'
+export interface VehicleInput {
+  apartmentId: number
+  residentId: number | null
+  vehicleType: VehicleType
+  licensePlate: string
+  startDate: string
+  endDate: string | null
+}
+export interface Vehicle extends VehicleInput {
+  id: number
+  apartmentCode: string
+  building: string
+  residentFullName?: string | null
+}
+
+// ── Đóng góp tự nguyện ───────────────────────────────────────
+export interface DonationCampaignInput {
+  feeCategoryId: number
+  name: string
+  purpose: string
+  startDate: string
+  endDate: string
+  isClosed: boolean
+}
+export interface DonationCampaign extends DonationCampaignInput {
+  id: number
+  fundName: string
+  totalAmount: number
+  donationCount: number
+  apartmentCount: number
+}
+export interface DonationInput {
+  apartmentId: number
+  amount: number
+  donatedOn: string
+  paymentMethod: string
+  note?: string | null
+}
+export interface Donation extends DonationInput {
+  id: number
+  receiptNumber: string
+  apartmentCode: string
+  headOfHousehold?: string | null
+  receivedBy: string
 }
 export interface IssueResult {
   noticeCount: number

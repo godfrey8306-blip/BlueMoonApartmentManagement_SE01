@@ -27,6 +27,8 @@ import { FeeCollectionsPage } from './pages/FeeCollectionsPage'
 import { FeeNoticesPage } from './pages/FeeNoticesPage'
 import { FeeChargesPage } from './pages/FeeChargesPage'
 import { PaymentsPage } from './pages/PaymentsPage'
+import { VehiclesPage } from './pages/VehiclesPage'
+import { DonationsPage } from './pages/DonationsPage'
 import { SearchPage } from './pages/SearchPage'
 import { UsersPage } from './pages/UsersPage'
 import {
@@ -78,6 +80,8 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="fee-collections/:id/notices" element={<FeeNoticesPage />} />
                 <Route path="fee-charges" element={<FeeChargesPage />} />
                 <Route path="payments" element={<PaymentsPage />} />
+                <Route path="vehicles" element={<VehiclesPage />} />
+                <Route path="donations" element={<DonationsPage />} />
                 <Route path="search" element={<SearchPage />} />
 
                 {/* ── Chỉ Ban quản trị ── */}

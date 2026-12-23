@@ -1,7 +1,7 @@
 /**
  * FeeCategoriesPage.tsx — Route: /fee-categories (C1, PBI-006 → PBI-010)
- * Danh mục khoản thu: phí dịch vụ, phí quản lý, đóng góp tự nguyện…
- * Backend kiểm tra trùng theo Name (không phân biệt hoa thường) — không có trường Code riêng.
+ * Danh mục khoản thu: phí dịch vụ, phí quản lý, gửi xe, thu hộ, quỹ tự nguyện.
+ * Đổi giá không ghi đè: thêm một mức giá có ngày áp dụng, giá cũ còn trong lịch sử.
  */
 import { useState, type FormEvent } from 'react'
 import { PageHeader } from '../components/PageHeader'
@@ -13,25 +13,31 @@ import { useAsync, useDebounced } from '../hooks/useAsync'
 import { useUI } from '../context/UIContext'
 import { feeCategoriesApi } from '../lib/services'
 import { errorMessage } from '../lib/errors'
-import { CALCULATION_METHODS, formatMoney, label } from '../lib/format'
+import { CALCULATION_METHODS, dateInputToIso, formatDate, formatDateTime, formatMoney, label, todayInput } from '../lib/format'
 import type { FeeCategory } from '../types/models'
 
+/** Cách tính không dùng đơn giá: số tiền theo hóa đơn hoặc tùy tâm. */
+const hasPrice = (method: string) => method !== 'ProviderBill' && method !== 'Voluntary'
+const firstOfMonth = () => `${todayInput().slice(0, 8)}01`
+
 interface FormState {
+  code: string
   name: string
   description: string
   unit: string
   unitPrice: string
+  effectiveFrom: string
   calculationMethod: string
-  isMandatory: boolean
   isActive: boolean
 }
 const EMPTY: FormState = {
+  code: '',
   name: '',
   description: '',
   unit: '',
   unitPrice: '0',
+  effectiveFrom: '',
   calculationMethod: 'Fixed',
-  isMandatory: true,
   isActive: true,
 }
 
@@ -60,7 +66,7 @@ export function FeeCategoriesPage() {
 
   function openCreate() {
     setEditing(null)
-    setForm(EMPTY)
+    setForm({ ...EMPTY, effectiveFrom: firstOfMonth() })
     setFormError(undefined)
     setOpen(true)
   }
@@ -68,12 +74,13 @@ export function FeeCategoriesPage() {
   function openEdit(c: FeeCategory) {
     setEditing(c)
     setForm({
+      code: c.code,
       name: c.name,
       description: c.description ?? '',
       unit: c.unit,
       unitPrice: String(c.unitPrice),
+      effectiveFrom: firstOfMonth(),
       calculationMethod: c.calculationMethod,
-      isMandatory: c.isMandatory,
       isActive: c.isActive,
     })
     setFormError(undefined)
@@ -82,27 +89,32 @@ export function FeeCategoriesPage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    const unitPrice = Number(form.unitPrice)
+    const priced = hasPrice(form.calculationMethod)
+    const unitPrice = priced ? Number(form.unitPrice) : 0
+    const priceChanged = editing && editing.unitPrice !== unitPrice
     const payload = {
+      code: form.code.trim().toUpperCase(),
       name: form.name.trim(),
       description: form.description.trim() || null,
       unit: form.unit.trim(),
       unitPrice,
-      calculationMethod: form.calculationMethod.trim(),
-      isMandatory: form.isMandatory,
+      // Chỉ gửi ngày áp dụng khi thật sự có mức giá mới
+      effectiveFrom: !editing || priceChanged ? dateInputToIso(form.effectiveFrom) : null,
+      calculationMethod: form.calculationMethod,
+      isMandatory: form.calculationMethod !== 'Voluntary',
     }
+    if (!/^[A-Z0-9_-]{2,20}$/.test(payload.code)) return setFormError('Mã khoản thu gồm 2–20 chữ không dấu, số, gạch ngang hoặc gạch dưới.')
     if (!payload.name) return setFormError('Vui lòng nhập tên khoản thu.')
     if (payload.name.length > 100) return setFormError('Tên khoản thu tối đa 100 ký tự.')
     if (!payload.unit) return setFormError('Vui lòng nhập đơn vị tính.')
-    if (form.unitPrice.trim() === '' || Number.isNaN(unitPrice)) return setFormError('Đơn giá không hợp lệ.')
+    if (priced && (form.unitPrice.trim() === '' || Number.isNaN(unitPrice))) return setFormError('Đơn giá không hợp lệ.')
     if (unitPrice < 0) return setFormError('Đơn giá không được âm.')
-    if (!payload.calculationMethod) return setFormError('Vui lòng chọn cách tính.')
+    if (priced && !form.effectiveFrom) return setFormError('Vui lòng chọn ngày áp dụng đơn giá.')
     const dup = (data ?? []).some((c) => c.id !== editing?.id && c.name.toLowerCase() === payload.name.toLowerCase())
     if (dup) return setFormError('Tên khoản thu đã tồn tại.')
     setFormError(undefined)
 
     // Thao tác nhạy cảm: tạo khoản thu mới / đổi đơn giá → xác nhận lại
-    const priceChanged = editing && editing.unitPrice !== payload.unitPrice
     const deactivating = editing && editing.isActive && !form.isActive
     if (!editing || priceChanged || deactivating) {
       const ok = await confirm(
@@ -111,20 +123,23 @@ export function FeeCategoriesPage() {
           title: editing ? 'Xác nhận cập nhật khoản thu' : 'Xác nhận tạo khoản thu',
           confirmText: editing ? 'Lưu thay đổi' : 'Tạo khoản thu',
           details: [
-            ['Tên khoản thu', payload.name],
+            ['Mã · tên khoản thu', `${payload.code} · ${payload.name}`],
+            ...(priced && (!editing || priceChanged) ? ([['Áp dụng từ', formatDate(form.effectiveFrom)]] as [string, string][]) : []),
             [
               'Đơn giá',
-              priceChanged ? `${formatMoney(editing!.unitPrice)} → ${formatMoney(payload.unitPrice)} / ${payload.unit}` : `${formatMoney(payload.unitPrice)} / ${payload.unit}`,
+              !priced ? 'Không dùng đơn giá' : priceChanged ? `${formatMoney(editing!.unitPrice)} → ${formatMoney(payload.unitPrice)} / ${payload.unit}` : `${formatMoney(payload.unitPrice)} / ${payload.unit}`,
             ],
             ['Cách tính', label(CALCULATION_METHODS, payload.calculationMethod)],
             ['Phân loại', payload.isMandatory ? 'Bắt buộc' : 'Tự nguyện'],
             ...(deactivating ? ([['Trạng thái', 'Ngừng áp dụng']] as [string, string][]) : []),
           ],
           warning: priceChanged
-            ? 'Đơn giá mới chỉ áp dụng cho khoản phải thu sinh SAU thời điểm này; các khoản đã lập giữ nguyên. Ban quản trị và kế toán khác sẽ nhận được thông báo.'
+            ? 'Đơn giá mới dùng cho các kỳ thu bắt đầu từ ngày áp dụng; các khoản đã lập giữ nguyên. Ban quản trị và kế toán khác sẽ nhận được thông báo.'
             : editing
               ? undefined
-              : 'Khoản thu bắt buộc sẽ được dùng để lập danh sách phải thu cho mọi căn hộ trong các đợt thu.',
+              : payload.isMandatory
+                ? 'Khoản thu bắt buộc sẽ được dùng để lập danh sách phải thu trong các đợt thu.'
+                : undefined,
         },
       )
       if (!ok) return
@@ -183,7 +198,7 @@ export function FeeCategoriesPage() {
     <>
       <PageHeader
         title="Danh mục Khoản thu"
-        description="Khai báo phí dịch vụ, phí quản lý và các khoản đóng góp tự nguyện."
+        description="Khai báo phí dịch vụ, quản lý, gửi xe, khoản thu hộ và các quỹ đóng góp tự nguyện."
         action={
           <button type="button" className="btn btn-primary" onClick={openCreate}>
             + Thêm khoản thu
@@ -194,8 +209,8 @@ export function FeeCategoriesPage() {
       <div className="card">
         <div className="toolbar">
           <div className="field field-grow">
-            <label htmlFor="fc-name">Tên khoản thu</label>
-            <input id="fc-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Tìm theo tên…" />
+            <label htmlFor="fc-name">Mã / tên khoản thu</label>
+            <input id="fc-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Tìm theo mã hoặc tên…" />
           </div>
           <div className="field">
             <label htmlFor="fc-kind">Loại</label>
@@ -226,6 +241,7 @@ export function FeeCategoriesPage() {
             <table>
               <thead>
                 <tr>
+                  <th>Mã</th>
                   <th>Tên khoản thu</th>
                   <th>Mô tả</th>
                   <th>Đơn vị</th>
@@ -239,10 +255,11 @@ export function FeeCategoriesPage() {
               <tbody>
                 {rows.map((c) => (
                   <tr key={c.id}>
+                    <td>{c.code}</td>
                     <td className="fw-bold">{c.name}</td>
                     <td className="wrap text-muted">{c.description || '—'}</td>
                     <td>{c.unit}</td>
-                    <td className="text-right">{formatMoney(c.unitPrice)}</td>
+                    <td className="text-right">{hasPrice(c.calculationMethod) ? formatMoney(c.unitPrice) : '—'}</td>
                     <td>{label(CALCULATION_METHODS, c.calculationMethod)}</td>
                     <td>
                       <StatusBadge
@@ -299,11 +316,22 @@ export function FeeCategoriesPage() {
         <Feedback error={formError} />
         {editing && (
           <div className="alert alert-info">
-            Thay đổi đơn giá chỉ áp dụng cho khoản phải thu tạo mới; các khoản đã sinh giữ nguyên đơn giá cũ.
+            Đơn giá mới dùng cho các kỳ thu bắt đầu từ ngày áp dụng; các khoản đã lập giữ nguyên đơn giá cũ.
           </div>
         )}
         <form id="fee-category-form" className="form-grid" onSubmit={handleSubmit} noValidate>
-          <div className="field span-2">
+          <div className="field">
+            <label htmlFor="f-fc-code">Mã khoản thu *</label>
+            <input
+              id="f-fc-code"
+              maxLength={20}
+              value={form.code}
+              onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
+              placeholder="VD: PQL"
+              autoFocus
+            />
+          </div>
+          <div className="field">
             <label htmlFor="f-fc-name">Tên khoản thu *</label>
             <input
               id="f-fc-name"
@@ -311,7 +339,6 @@ export function FeeCategoriesPage() {
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="VD: Phí quản lý chung cư"
-              autoFocus
             />
           </div>
           <div className="field span-2">
@@ -337,21 +364,11 @@ export function FeeCategoriesPage() {
               <option value="m²" />
               <option value="căn hộ" />
               <option value="người" />
+              <option value="xe" />
+              <option value="hóa đơn" />
               <option value="tháng" />
               <option value="lần" />
             </datalist>
-          </div>
-          <div className="field">
-            <label htmlFor="f-fc-price">Đơn giá (VNĐ) *</label>
-            <input
-              id="f-fc-price"
-              type="number"
-              min={0}
-              step="any"
-              value={form.unitPrice}
-              onChange={(e) => setForm({ ...form, unitPrice: e.target.value })}
-            />
-            <span className="hint">{formatMoney(Number(form.unitPrice) || 0)}</span>
           </div>
           <div className="field">
             <label htmlFor="f-fc-method">Cách tính *</label>
@@ -365,34 +382,42 @@ export function FeeCategoriesPage() {
                   {l}
                 </option>
               ))}
-              {form.calculationMethod && !CALCULATION_METHODS[form.calculationMethod] && (
-                <option value={form.calculationMethod}>{form.calculationMethod}</option>
-              )}
             </select>
+            <span className="hint">
+              {form.calculationMethod === 'Voluntary'
+                ? 'Quỹ tự nguyện: ghi nhận ở trang Đóng góp, không thành công nợ.'
+                : form.calculationMethod === 'ProviderBill'
+                  ? 'Số tiền lấy từ hóa đơn của nhà cung cấp, nhập ở trang Công nợ.'
+                  : 'Khoản thu bắt buộc.'}
+            </span>
           </div>
-          <div className="field">
-            <label>Phân loại</label>
-            <div style={{ display: 'flex', gap: 18, paddingTop: 8 }}>
-              <label className="check">
+          {hasPrice(form.calculationMethod) && (
+            <>
+              <div className="field">
+                <label htmlFor="f-fc-price">Đơn giá (VNĐ) *</label>
                 <input
-                  type="radio"
-                  name="mandatory"
-                  checked={form.isMandatory}
-                  onChange={() => setForm({ ...form, isMandatory: true })}
+                  id="f-fc-price"
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={form.unitPrice}
+                  onChange={(e) => setForm({ ...form, unitPrice: e.target.value })}
                 />
-                Bắt buộc
-              </label>
-              <label className="check">
+                <span className="hint">{formatMoney(Number(form.unitPrice) || 0)}</span>
+              </div>
+              <div className="field">
+                <label htmlFor="f-fc-from">Áp dụng từ ngày *</label>
                 <input
-                  type="radio"
-                  name="mandatory"
-                  checked={!form.isMandatory}
-                  onChange={() => setForm({ ...form, isMandatory: false })}
+                  id="f-fc-from"
+                  type="date"
+                  value={form.effectiveFrom}
+                  disabled={Boolean(editing) && Number(form.unitPrice) === editing?.unitPrice}
+                  onChange={(e) => setForm({ ...form, effectiveFrom: e.target.value })}
                 />
-                Tự nguyện
-              </label>
-            </div>
-          </div>
+                <span className="hint">Mỗi kỳ thu dùng giá có hiệu lực vào ngày 1 của tháng đó.</span>
+              </div>
+            </>
+          )}
           {editing && (
             <label className="check span-2">
               <input
@@ -404,6 +429,33 @@ export function FeeCategoriesPage() {
             </label>
           )}
         </form>
+        {editing && hasPrice(editing.calculationMethod) && (
+          <>
+            <h4>Lịch sử đơn giá</h4>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Áp dụng từ</th>
+                    <th className="text-right">Đơn giá</th>
+                    <th>Người đổi</th>
+                    <th>Lúc</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {editing.prices.map((p) => (
+                    <tr key={`${p.effectiveFrom}-${p.createdAt}`}>
+                      <td>{formatDate(p.effectiveFrom)}</td>
+                      <td className="text-right">{formatMoney(p.unitPrice)}</td>
+                      <td>{p.createdBy ?? '—'}</td>
+                      <td>{formatDateTime(p.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </Modal>
     </>
   )

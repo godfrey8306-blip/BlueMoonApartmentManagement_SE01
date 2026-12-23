@@ -11,6 +11,7 @@ import { PageHeader } from '../components/PageHeader'
 import { DataTable, Pagination, type Column } from '../components/DataTable'
 import { BuildingFilter, FilterBar, SearchInput, SelectFilter } from '../components/Filters'
 import { AsyncCombobox } from '../components/AsyncCombobox'
+import { ProviderBillDialog } from '../components/ProviderBillDialog'
 import { ChargeStatus, DueDate } from '../components/FeeBadges'
 import { DataState, Loading } from '../components/DataState'
 import { Modal } from '../components/Modal'
@@ -66,6 +67,9 @@ export function FeeChargesPage() {
 
   const openCollections = (collections.data ?? []).filter((c) => c.status === 'Open')
   const mandatoryCategories = (categories.data ?? []).filter((c) => c.isActive && c.isMandatory)
+  const billCategories = mandatoryCategories.filter((c) => c.calculationMethod === 'ProviderBill')
+  const pricedCategories = mandatoryCategories.filter((c) => c.calculationMethod !== 'ProviderBill')
+  const [importing, setImporting] = useState(false)
   const [selected, setSelected] = useState<Set<string | number>>(new Set())
   const [exporting, setExporting] = useState<string>()
 
@@ -165,7 +169,8 @@ export function FeeChargesPage() {
       details: [
         ['Đợt thu', collections.data?.find((c) => String(c.id) === single.feeCollectionId)?.name ?? ''],
         ['Khoản thu', cat?.name ?? ''],
-        ['Thành tiền', formatMoney(quantity * (cat?.unitPrice ?? 0))],
+        ['Số lượng', `${formatNumber(quantity)} ${cat?.unit ?? ''}`],
+        ['Đơn giá', 'Theo giá có hiệu lực ở kỳ thu'],
         ['Hạn nộp', single.dueDate ? formatDate(single.dueDate) : 'Theo hạn của đợt thu'],
       ],
       onConfirm: () =>
@@ -238,7 +243,7 @@ export function FeeChargesPage() {
       genCategory.name,
       r.quantity,
       genCategory.unit,
-      genCategory.unitPrice,
+      preview.unitPrice,
       r.amount,
       due,
       r.exists ? 'Đã có — bỏ qua' : 'Sẽ lập mới',
@@ -263,7 +268,7 @@ export function FeeChargesPage() {
       confirmText: `Lập ${toCreate} khoản`,
       details: [
         ['Đợt thu', genCollection?.name ?? ''],
-        ['Khoản thu', `${genCategory.name} — ${formatMoney(genCategory.unitPrice)}/${genCategory.unit}`],
+        ['Khoản thu', `${genCategory.name} — ${formatMoney(preview.unitPrice)}/${genCategory.unit}`],
         ['Số căn hộ', `${toCreate} (bỏ qua ${preview.existingCount} căn đã có)`],
         ['Tổng tiền', formatMoney(preview.totalAmount)],
         ['Hạn nộp', formatDate(preview.dueDate)],
@@ -410,6 +415,9 @@ export function FeeChargesPage() {
               }}
             >
               + Thêm 1 khoản
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => setImporting(true)}>
+              🧾 Nhập hóa đơn thu hộ
             </button>
             <button type="button" className="btn btn-primary" onClick={openGenerate}>
               ⚡ Lập danh sách phải thu
@@ -607,13 +615,11 @@ export function FeeChargesPage() {
                 <label htmlFor="s-cat">Khoản thu *</label>
                 <select id="s-cat" value={single.feeCategoryId} onChange={(e) => setSingle({ ...single, feeCategoryId: e.target.value })}>
                   <option value="">— Chọn —</option>
-                  {(categories.data ?? [])
-                    .filter((c) => c.isActive)
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} — {formatMoney(c.unitPrice)}/{c.unit}
-                      </option>
-                    ))}
+                  {pricedCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} — {formatMoney(c.unitPrice)}/{c.unit}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="field">
@@ -683,13 +689,13 @@ export function FeeChargesPage() {
                   }}
                 >
                   <option value="">— Chọn —</option>
-                  {mandatoryCategories.map((c) => (
+                  {pricedCategories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} — {formatMoney(c.unitPrice)}/{c.unit}
                     </option>
                   ))}
                 </select>
-                <span className="hint">Khoản tự nguyện không lập hàng loạt (không phải công nợ).</span>
+                <span className="hint">Khoản thu hộ dùng "Nhập hóa đơn thu hộ"; khoản tự nguyện ở trang Đóng góp.</span>
               </div>
               <div className="field">
                 <label>Cách xác định số lượng</label>
@@ -763,7 +769,7 @@ export function FeeChargesPage() {
                 <div className="alert alert-info" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
                   <span>
                     <strong>{preview.apartmentCount}</strong> căn hộ · <strong>{preview.existingCount}</strong> đã có khoản này (bỏ qua) · sẽ lập{' '}
-                    <strong>{preview.apartmentCount - preview.existingCount}</strong> khoản, tổng <strong>{formatMoney(preview.totalAmount)}</strong>, hạn{' '}
+                    <strong>{preview.apartmentCount - preview.existingCount}</strong> khoản, đơn giá {formatMoney(preview.unitPrice)}, tổng <strong>{formatMoney(preview.totalAmount)}</strong>, hạn{' '}
                     {formatDate(preview.dueDate)}.
                   </span>
                   <button type="button" className="btn btn-secondary btn-sm" onClick={downloadPreviewCsv}>
@@ -804,6 +810,21 @@ export function FeeChargesPage() {
           </>
         )}
       </Modal>
+
+      {importing && (
+        <ProviderBillDialog
+          collections={openCollections}
+          categories={billCategories}
+          defaultCollectionId={filters.feeCollectionId || (openCollections[0] ? String(openCollections[0].id) : '')}
+          onClose={() => setImporting(false)}
+          onImported={(feeCollectionId, feeCategoryId, count) => {
+            setImporting(false)
+            toast.success(`Đã ghi ${count} khoản thu hộ.`)
+            list.setFilters({ feeCollectionId, feeCategoryId, view: '' })
+            list.reload()
+          }}
+        />
+      )}
 
       {/* ── Lịch sử thanh toán ──────────────────────── */}
       <Modal open={Boolean(historyOf)} title={historyOf ? `Lịch sử thanh toán — ${historyOf.apartmentCode} · ${historyOf.feeCategoryName}` : ''} onClose={() => setHistoryOf(null)}>

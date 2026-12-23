@@ -12,6 +12,10 @@ import type {
   ApartmentInput,
   ApartmentStatistics,
   CollectionStatistics,
+  Donation,
+  DonationCampaign,
+  DonationCampaignInput,
+  DonationInput,
   FeeCategory,
   FeeCategoryCreateInput,
   FeeCategoryUpdateInput,
@@ -43,12 +47,16 @@ import type {
   PaymentSearchResult,
   PortalHousehold,
   PortalSummary,
+  ProviderBillInput,
+  ProviderBillResult,
   Resident,
   ResidentHistory,
   ResidentHistoryInput,
   ResidentInput,
   RevenueReport,
   StaffAlerts,
+  Vehicle,
+  VehicleInput,
 } from '../types/models'
 import type { ProvisionedAccount } from '../types/auth'
 
@@ -209,6 +217,8 @@ export const feeChargesApi = {
   create: async (data: FeeChargeCreateInput) => (await apiClient.post<FeeCharge>('/fee-charges', data)).data,
   generate: async (data: FeeChargeGenerateInput) =>
     (await apiClient.post<FeeChargeGenerateResult>('/fee-charges/generate', data)).data,
+  importBills: async (data: ProviderBillInput) =>
+    (await apiClient.post<ProviderBillResult>('/fee-charges/provider-bills', data)).data,
   remind: async (data: { apartmentIds?: number[] | null; message?: string | null }) =>
     (await apiClient.post<IssueResult>('/fee-charges/reminders', data)).data,
   update: async (id: number, data: FeeChargeUpdateInput) => {
@@ -216,6 +226,35 @@ export const feeChargesApi = {
   },
   remove: async (id: number) => {
     await apiClient.delete(`/fee-charges/${id}`)
+  },
+}
+
+// ── Vehicles ─────────────────────────────────────────────────
+export const vehiclesApi = {
+  list: (params?: Params) => getPaged<Vehicle>('/vehicles', params),
+  create: async (data: VehicleInput) => (await apiClient.post<Vehicle>('/vehicles', data)).data,
+  update: async (id: number, data: VehicleInput) => {
+    await apiClient.put(`/vehicles/${id}`, data)
+  },
+  remove: async (id: number) => {
+    await apiClient.delete(`/vehicles/${id}`)
+  },
+}
+
+// ── Đóng góp tự nguyện ───────────────────────────────────────
+export const donationsApi = {
+  campaigns: () => get<DonationCampaign[]>('/donation-campaigns'),
+  createCampaign: async (data: DonationCampaignInput) =>
+    (await apiClient.post<DonationCampaign>('/donation-campaigns', data)).data,
+  updateCampaign: async (id: number, data: DonationCampaignInput) => {
+    await apiClient.put(`/donation-campaigns/${id}`, data)
+  },
+  removeCampaign: async (id: number) => {
+    await apiClient.delete(`/donation-campaigns/${id}`)
+  },
+  donations: (id: number) => get<Donation[]>(`/donation-campaigns/${id}/donations`),
+  donate: async (id: number, data: DonationInput) => {
+    await apiClient.post(`/donation-campaigns/${id}/donations`, data)
   },
 }
 

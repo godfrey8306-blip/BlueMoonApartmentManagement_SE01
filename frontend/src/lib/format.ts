@@ -115,7 +115,15 @@ export const CALCULATION_METHODS: Record<string, string> = {
   Fixed: 'Cố định / căn hộ',
   PerArea: 'Theo diện tích (m²)',
   PerResident: 'Theo nhân khẩu',
+  PerMotorbike: 'Theo số xe máy đang gửi',
+  PerCar: 'Theo số ô tô đang gửi',
+  ProviderBill: 'Thu hộ theo hóa đơn',
   Voluntary: 'Tự nguyện',
+}
+
+export const VEHICLE_TYPES: Record<string, string> = {
+  Motorbike: 'Xe máy',
+  Car: 'Ô tô',
 }
 
 export function label(map: Record<string, string>, value: string | null | undefined): string {
