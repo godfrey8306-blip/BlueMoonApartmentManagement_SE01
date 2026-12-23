@@ -207,7 +207,7 @@ export function PaymentsPage() {
               `${formatMoney(Number(lines[c.id].amount))}${Number(lines[c.id].amount) < c.outstandingAmount ? ' (một phần)' : ''}${c.isOverdue ? ' · quá hạn' : ''}`,
             ] as [string, string],
         ),
-        ['TỔNG CỘNG', <span className="text-success">{formatMoney(paymentTotal)}</span>],
+        ['TỔNG CỘNG', <span key="total" className="text-success">{formatMoney(paymentTotal)}</span>],
       ],
       warning: `Phiếu thu KHÔNG thể sửa hoặc xóa sau khi lưu.${lateCount ? ` Có ${lateCount} khoản nộp sau hạn.` : ''} Hộ có tài khoản cổng cư dân sẽ nhận biên nhận.`,
       onConfirm: async () => {

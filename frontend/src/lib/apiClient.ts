@@ -6,7 +6,6 @@
  * - Trả về message lỗi từ server một cách nhất quán.
  */
 import axios, { AxiosError } from 'axios'
-import { translateError } from './errors'
 
 // Mặc định '/api' để đi qua Vite proxy (vite.config.ts → http://localhost:5016),
 // tránh lỗi CORS vì backend chưa cấu hình AddCors().
@@ -79,7 +78,7 @@ apiClient.interceptors.response.use(
       else if (status === 409) serverMessage = 'Dữ liệu bị xung đột hoặc đã tồn tại.'
       else serverMessage = error.message || 'Đã có lỗi xảy ra. Vui lòng thử lại.'
     }
-    const wrapped = new Error(translateError(serverMessage)) as Error & { status?: number }
+    const wrapped = new Error(serverMessage) as Error & { status?: number }
     wrapped.status = status
     return Promise.reject(wrapped)
   },

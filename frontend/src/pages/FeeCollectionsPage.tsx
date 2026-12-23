@@ -137,7 +137,7 @@ export function FeeCollectionsPage() {
         ['Đợt thu', c.name],
         ['Số khoản phải thu', String(c.chargeCount)],
         ['Đã thu', formatMoney(s?.paidAmount ?? 0)],
-        ['Còn nợ', <span className={outstanding > 0 ? 'text-danger' : ''}>{formatMoney(outstanding)}</span>],
+        ['Còn nợ', <span key="outstanding" className={outstanding > 0 ? 'text-danger' : ''}>{formatMoney(outstanding)}</span>],
       ],
       warning:
         next === 'Closed'
@@ -195,7 +195,7 @@ export function FeeCollectionsPage() {
   }
 
   const years = useMemo(() => {
-    const now = new Date().getFullYear()
+    const now = Number(todayInput().slice(0, 4))
     return Array.from({ length: 6 }, (_, i) => String(now + 1 - i))
   }, [])
   const today = todayInput()

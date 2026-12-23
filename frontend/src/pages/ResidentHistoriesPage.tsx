@@ -15,7 +15,6 @@ import { useListQuery } from '../hooks/useListQuery'
 import { useAsync } from '../hooks/useAsync'
 import { useUI } from '../context/UIContext'
 import { residentHistoriesApi, residentsApi } from '../lib/services'
-import { errorMessage } from '../lib/errors'
 import { HISTORY_TYPE_LABELS, RESIDENT_STATUS_LABELS, dateInputToIso, formatDate, label, todayInput } from '../lib/format'
 import type { HistoryType, ResidentHistory } from '../types/models'
 
