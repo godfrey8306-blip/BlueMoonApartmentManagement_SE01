@@ -345,7 +345,7 @@ public sealed class FeeChargeService(
         await notifications.NotifyStaffAsync(actor.Id, "Reminder",
             "Đã gửi nhắc nợ quá hạn",
             $"{actor.Name} đã nhắc nợ {apartmentCount} căn hộ, tổng quá hạn {amount:N0} đ.",
-            "/fee-charges?overdue=true", "warning");
+            "/fee-charges?view=overdue", "warning");
         await context.SaveChangesAsync();
 
         return new IssueResultDto

@@ -115,7 +115,7 @@ using (var scope = app.Services.CreateScope())
     {
         var hasher = scope.ServiceProvider.GetRequiredService<PasswordHasher>();
         var residentsArg = Array.IndexOf(args, "--residents");
-        var target = residentsArg >= 0 && residentsArg + 1 < args.Length && int.TryParse(args[residentsArg + 1], out var n) ? n : 260;
+        var target = residentsArg >= 0 && residentsArg + 1 < args.Length && int.TryParse(args[residentsArg + 1], out var n) ? n : 120;
         await DevDataSeeder.RunAsync(db, hasher, reset: args.Contains("--reset"), targetResidents: target);
         if (args.Contains("--exit"))
             return;

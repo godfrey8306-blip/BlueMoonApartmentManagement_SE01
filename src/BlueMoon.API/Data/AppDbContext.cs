@@ -81,6 +81,12 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Household>()
             .HasIndex(h => h.HouseholdCode).IsUnique();
         modelBuilder.Entity<Household>()
+            .HasIndex(h => h.ApartmentId);
+        // Mỗi căn hộ chỉ có một hộ đang ở
+        modelBuilder.Entity<Household>()
+            .HasIndex(h => h.ApartmentId, UniqueRules.ActiveHousehold)
+            .IsUnique().HasFilter("\"IsActive\"");
+        modelBuilder.Entity<Household>()
             .HasIndex(h => h.HouseholdCode, "IX_Households_HouseholdCode_trgm")
             .HasMethod("gin")
             .HasOperators("gin_trgm_ops");
@@ -94,6 +100,12 @@ public class AppDbContext : DbContext
         // RESIDENT
         modelBuilder.Entity<Resident>()
             .HasIndex(r => r.IdentityNumber).IsUnique();
+        modelBuilder.Entity<Resident>()
+            .HasIndex(r => r.HouseholdId);
+        // Mỗi hộ chỉ có một chủ hộ
+        modelBuilder.Entity<Resident>()
+            .HasIndex(r => r.HouseholdId, UniqueRules.HouseholdHead)
+            .IsUnique().HasFilter("\"IsHouseholdHead\"");
         modelBuilder.Entity<Resident>()
             .HasIndex(r => r.Status);
         modelBuilder.Entity<Resident>()
@@ -177,7 +189,9 @@ public class AppDbContext : DbContext
             donation.ToTable(t => t.HasCheckConstraint("CK_Donations_Amount", "\"Amount\" > 0"));
         });
 
-        // FEE COLLECTION
+        // FEE COLLECTION: mỗi tháng chỉ có một đợt thu
+        modelBuilder.Entity<FeeCollection>()
+            .HasIndex(f => new { f.Month, f.Year }, UniqueRules.CollectionPeriod).IsUnique();
         modelBuilder.Entity<FeeCollection>()
             .HasOne<User>()
             .WithMany()

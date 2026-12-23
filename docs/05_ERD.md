@@ -163,6 +163,9 @@ erDiagram
 | Ràng buộc | Mục đích |
 |---|---|
 | Unique (`FeeCollectionId`, `ApartmentId`, `FeeCategoryId`) trên `FeeCharges` | Một căn không bị lập hai lần cùng khoản trong một đợt |
+| Unique (`Month`, `Year`) trên `FeeCollections` | Mỗi tháng một đợt thu |
+| Unique `Households.ApartmentId` khi `IsActive` | Mỗi căn một hộ đang ở |
+| Unique `Residents.HouseholdId` khi `IsHouseholdHead` | Mỗi hộ một chủ hộ |
 | `CK_FeeCharges_PaidAmount`: 0 ≤ `PaidAmount` ≤ `Amount` | Không thu vượt số phải thu |
 | Unique `LicensePlate` khi `EndDate` trống | Một xe chỉ có một đăng ký đang gửi |
 | `CK_Vehicles_Dates`, `CK_DonationCampaigns_Dates` | Ngày kết thúc không trước ngày bắt đầu |

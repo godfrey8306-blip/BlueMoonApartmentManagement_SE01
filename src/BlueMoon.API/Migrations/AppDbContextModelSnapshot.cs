@@ -283,6 +283,9 @@ namespace BlueMoon.API.Migrations
 
                     b.HasIndex("CreatedByUserId");
 
+                    b.HasIndex(new[] { "Month", "Year" }, "IX_FeeCollections_Month_Year")
+                        .IsUnique();
+
                     b.ToTable("FeeCollections");
                 });
 
@@ -403,6 +406,10 @@ namespace BlueMoon.API.Migrations
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "HouseholdCode" }, "IX_Households_HouseholdCode_trgm"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "HouseholdCode" }, "IX_Households_HouseholdCode_trgm"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex(new[] { "ApartmentId" }, "IX_Households_OneActivePerApartment")
+                        .IsUnique()
+                        .HasFilter("\"IsActive\"");
 
                     b.ToTable("Households");
                 });
@@ -641,6 +648,10 @@ namespace BlueMoon.API.Migrations
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "IdentityNumber" }, "IX_Residents_IdentityNumber_trgm"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "IdentityNumber" }, "IX_Residents_IdentityNumber_trgm"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex(new[] { "HouseholdId" }, "IX_Residents_OneHeadPerHousehold")
+                        .IsUnique()
+                        .HasFilter("\"IsHouseholdHead\"");
 
                     b.HasIndex(new[] { "PhoneNumber" }, "IX_Residents_PhoneNumber_trgm");
 

@@ -26,6 +26,8 @@ public sealed class ApiExceptionHandler : IExceptionHandler
         var (status, message) = exception switch
         {
             BusinessException e => (e.StatusCode, e.Message),
+            DbUpdateException { InnerException: PostgresException { ConstraintName: { } name } } when UniqueRules.Messages.TryGetValue(name, out var rule) =>
+                (StatusCodes.Status409Conflict, rule),
             DbUpdateException { InnerException: PostgresException { SqlState: ['2', '3', ..] } } =>
                 (StatusCodes.Status409Conflict, "Dữ liệu bị trùng hoặc đang được sử dụng ở nơi khác. Vui lòng tải lại và thử lại."),
             _ => (0, string.Empty)

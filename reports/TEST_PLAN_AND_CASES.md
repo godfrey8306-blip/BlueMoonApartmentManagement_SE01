@@ -4,11 +4,11 @@
 
 | Mức | Cách làm | Trạng thái |
 |---|---|---|
-| Tích hợp API | xUnit gọi API qua HTTP, chạy trên PostgreSQL thật | 42/42 lượt đạt, [kết quả](evidence/test-results-v2.0.txt) |
+| Tích hợp API | xUnit gọi API qua HTTP, chạy trên PostgreSQL thật | 46/46 lượt đạt, [kết quả](evidence/test-results-v2.0.txt) |
 | Hệ thống | Đi hết luồng nghiệp vụ trên trình duyệt với ba vai trò (mục 4) | Đạt, chạy ngày 23/12/2026 |
 | Migration | Nâng cấp bản sao có dữ liệu v1.0, lùi lại, nâng cấp lần nữa (mục 5) | Đạt, chạy ngày 23/12/2026 |
 
-Ưu tiên phần thu phí vì sai ở đây là sai tiền. Chưa có test tự động cho căn hộ, hộ, nhân khẩu, đăng nhập, tài khoản, giấy báo, thống kê và giao diện.
+Ưu tiên phần thu phí vì sai ở đây là sai tiền. Phần hộ và nhân khẩu mới có test chống trùng. Chưa có test tự động cho căn hộ, biến động cư trú, đăng nhập, tài khoản, giấy báo, thống kê và giao diện.
 
 **Vì sao dùng PostgreSQL thật:** code dựa vào khóa dòng (`FOR UPDATE`), `pg_trgm` và ràng buộc của database. Database giả trong bộ nhớ không có những thứ này nên không phát hiện được BUG-01.
 
@@ -19,7 +19,7 @@
 - **Phân lớp tương đương:** năm cách tính phí; số tiền hợp lệ, vượt nợ, bằng 0, âm.
 - **Giá trị biên:** số tiền thừa 0,01 đ; xe bắt đầu hoặc ngừng đúng ngày đầu kỳ; ngày đóng góp trước ngày mở đợt một ngày.
 - **Chuyển trạng thái:** khoản phải thu Unpaid → PartiallyPaid → Paid; đợt thu Open → Closed, Cancelled.
-- **Đồng thời:** nhiều người cùng thu một khoản.
+- **Đồng thời:** nhiều người cùng thu một khoản, cùng tạo đợt thu, hộ hoặc chủ hộ.
 
 ## 3. Test case tự động
 
@@ -54,6 +54,10 @@ Code ở `tests/BlueMoon.API.Tests`.
 | TC-ACC-01 | Gọi năm API khi chưa đăng nhập | 401 |
 | TC-ACC-02 | Kế toán đăng ký xe, mở đợt quyên góp | 403 |
 | TC-ACC-03 | Cư dân xem phí | Chỉ thấy khoản của căn mình, bị chặn ở API nhân viên, nhận thông báo khi nộp tiền |
+| TC-UNI-01 | 8 yêu cầu cùng tạo đợt thu một tháng | Một thành công, còn lại 409 |
+| TC-UNI-02 | 8 yêu cầu cùng thêm hộ vào một căn | Một thành công, còn lại 409 |
+| TC-UNI-03 | 8 yêu cầu cùng thêm chủ hộ | Một thành công, còn lại 409 |
+| TC-SEED-01 | Tạo dữ liệu mẫu trên database trống | Số đã thu khớp phiếu thu; ba căn demo đúng tình huống |
 
 ## 4. Kiểm tra hệ thống trên trình duyệt
 
@@ -79,5 +83,7 @@ Trên bản sao database v1.0 có 1.575 khoản phải thu:
 - Sau nâng cấp: tổng phải thu 309.239.000 đ và đã thu 251.946.000 đ, bằng trước khi nâng cấp. Bốn khoản thu giữ nguyên đơn giá.
 - Lùi về v1.0: bốn đơn giá trở lại đúng cột cũ.
 - Nâng cấp lần hai: chạy được.
+
+Migration `UniqueHouseholdHeadAndPeriod` được thử trên bản sao database v1.0 khác, có 1.729 khoản: tổng phải thu 385.036.000 đ và đã thu 256.344.500 đ không đổi.
 
 Trên database trống: chạy được; bộ test làm việc này ở mỗi lần chạy.

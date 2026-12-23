@@ -64,7 +64,7 @@ Quyền được kiểm tra ở **cả backend** (`[Authorize(Roles = …)]`, `s
 | Thông báo thu phí (PBI-012) | Phát hành **giấy báo phí** theo đợt (in được, mỗi căn một trang). **Nhắc nợ** các căn quá hạn. Cả hai được lưu thành `FeeNotice`. |
 | Thông báo trong ứng dụng | Chuông thông báo cho nhân viên và cư dân, lưu ở bảng `Notification`. Sinh khi: tạo / đổi giá khoản thu, đóng / mở / hủy đợt thu, lập danh sách phải thu, thu tiền, phát hành giấy báo, nhắc nợ. |
 | Xác nhận thao tác nhạy cảm | Hộp xác nhận có bảng tóm tắt và cảnh báo hậu quả. Thao tác rất nguy hiểm (hủy đợt thu, xóa khoản thu, khóa Admin) yêu cầu gõ mã. Các thao tác áp dụng: tạo / đổi giá / ngừng / xóa khoản thu; tạo, đổi hạn, đóng / hủy đợt thu; lập danh sách phải thu; thu tiền; nhắc nợ; phát hành giấy báo; ghi biến động cư trú; cấp tài khoản; đổi vai trò, khóa tài khoản; đăng xuất. |
-| Data mẫu | `dotnet run -- --seed --reset`: khoảng 260 nhân khẩu, 3 tòa, 6 đợt thu, phương tiện, hóa đơn thu hộ, 2 đợt quyên góp, với các trường hợp đóng đủ, một phần, trễ hạn, quá hạn; 30 tài khoản cư dân. |
+| Data mẫu | `dotnet run -- --seed`: 48 căn ở 2 tòa, khoảng 120 nhân khẩu, 4 đợt thu, phương tiện, hóa đơn thu hộ, 2 đợt quyên góp, với các trường hợp đóng đủ, một phần, trễ hạn, quá hạn; 10 tài khoản cư dân. Test: TC-SEED-01. |
 
 ---
 
@@ -74,15 +74,15 @@ Mã test xem ở `reports/TEST_PLAN_AND_CASES.md`. "—" nghĩa là chưa có te
 
 | PBI | Chức năng | Code chính | Test |
 |---|---|---|---|
-| 001 | Hộ gia đình | `HouseholdsController` | — |
-| 002 | Nhân khẩu | `ResidentsController` | — |
+| 001 | Hộ gia đình | `HouseholdsController` | TC-UNI-02 |
+| 002 | Nhân khẩu | `ResidentsController` | TC-UNI-03 |
 | 003, 004 | Tạm trú, tạm vắng, chuyển đến, chuyển đi | `ResidentHistoriesController` | — |
 | 005 | Tra cứu cư dân | `ResidentsController`, `SearchStatisticsController` | — |
 | 006, 007 | Phí dịch vụ, phí quản lý | `FeeCategoryService`, `FeePrice` | TC-FEE-01, 04, 06 |
 | 008 | Đóng góp tự nguyện | `DonationService` | TC-DON-01…03 |
 | 009 | Tạo khoản thu | `FeeCategoryService` | TC-FEE-05, 06 |
 | 010 | Cập nhật khoản thu | `FeeCategoryService` | TC-FEE-04 |
-| 011 | Lập danh sách phải thu | `FeeChargeService`, `Services/Fees` | TC-FEE-01…03, 07 |
+| 011 | Lập danh sách phải thu | `FeeChargeService`, `Services/Fees` | TC-FEE-01…03, 07, TC-UNI-01 |
 | 012 | Thông báo thu phí | `FeeCollectionService`, `FeeNoticeQueries` | — |
 | 013 | Ghi nhận thanh toán | `PaymentService`, `FeeCharge` | TC-PAY-01…05 |
 | 014 | Công nợ | `FeeChargeService` | TC-PAY-02, TC-FEE-08 |
@@ -110,4 +110,4 @@ Mã test xem ở `reports/TEST_PLAN_AND_CASES.md`. "—" nghĩa là chưa có te
 - Thu hộ nhập **số tiền** trên hóa đơn của nhà cung cấp, không tính từ chỉ số công tơ.
 - Gửi thông báo qua email, SMS.
 - Bắt buộc đổi mật khẩu tạm mới chỉ được chặn ở giao diện, API chưa chặn.
-- Chưa có test tự động cho phần cư dân, tài khoản, thống kê và giao diện.
+- Phần cư dân mới có test chống trùng hộ và chủ hộ; chưa có test tự động cho tài khoản, thống kê và giao diện.

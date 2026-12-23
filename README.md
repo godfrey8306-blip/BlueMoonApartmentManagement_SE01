@@ -63,7 +63,23 @@ Mở <http://localhost:5173>. API chạy ở <http://localhost:5016>.
 |---|---|---|
 | Ban quản trị | `admin` | `Admin@123` |
 | Kế toán | `ketoan` | `Ketoan@123` |
-| Cư dân | `hk-a0101` | `Cudan@123` (phải đổi ở lần đăng nhập đầu) |
+| Cư dân, nợ quá hạn | `hk-a0101` | `Cudan@123` |
+| Cư dân, đóng đủ các kỳ đã qua | `hk-a0102` | `Cudan@123` |
+| Cư dân, mới đóng một phần | `hk-a0103` | `Cudan@123` |
+
+Tài khoản cư dân phải đổi mật khẩu ở lần đăng nhập đầu.
+
+### Dữ liệu mẫu
+
+48 căn hộ ở 2 tòa, khoảng 120 nhân khẩu, 4 đợt thu gần nhất tính theo ngày chạy lệnh. Đợt thu của tháng hiện tại chưa có hóa đơn điện, nước, internet. Để thử chức năng nhập hóa đơn, mở **Công nợ → Nhập hóa đơn thu hộ** và dán nội dung file [hoa-don-dien-mau.csv](docs/demo/hoa-don-dien-mau.csv).
+
+Tạo lại dữ liệu mẫu từ đầu, ví dụ ngay trước buổi demo:
+
+```bash
+dotnet run --project src/BlueMoon.API -- --seed --reset --exit
+```
+
+**Lệnh này xóa toàn bộ dữ liệu nghiệp vụ** đang có trong database, chỉ giữ tài khoản nhân viên.
 
 ## 3. Nâng cấp từ v1.0
 
@@ -81,6 +97,8 @@ dotnet ef database update --project src/BlueMoon.API
 ```sql
 SELECT * FROM "FeeCharges" WHERE "PaidAmount" > "Amount" OR "PaidAmount" < 0;
 ```
+
+- Migration cũng dừng nếu có hai đợt thu cùng tháng, hai hộ đang ở cùng một căn hoặc hai chủ hộ trong một hộ ([BUG-04](reports/BUG_REPORT.md)). Cần xử lý dữ liệu trùng trước rồi chạy lại.
 
 Khôi phục bản sao lưu: `pg_restore -h localhost -U postgres --clean -d bluemoon_db bluemoon_db.backup`.
 

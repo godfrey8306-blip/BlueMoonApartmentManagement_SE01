@@ -142,14 +142,7 @@ public sealed class ResidentsController : ControllerBase
         };
 
         _context.Residents.Add(resident);
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            return Conflict(new { message = "Identity number already exists or the household reference is invalid." });
-        }
+        await _context.SaveChangesAsync(); // trùng dữ liệu → ApiExceptionHandler trả 409
 
         var response = await Project(_context.Residents.AsNoTracking().Where(r => r.Id == resident.Id)).FirstAsync();
         return CreatedAtAction(nameof(GetById), new { id = resident.Id }, response);
@@ -188,14 +181,7 @@ public sealed class ResidentsController : ControllerBase
         resident.IsHouseholdHead = dto.IsHouseholdHead;
         resident.Status = string.IsNullOrWhiteSpace(dto.Status) ? "Active" : dto.Status.Trim();
 
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            return Conflict(new { message = "Identity number already exists or the household reference is invalid." });
-        }
+        await _context.SaveChangesAsync(); // trùng dữ liệu → ApiExceptionHandler trả 409
 
         return NoContent();
     }

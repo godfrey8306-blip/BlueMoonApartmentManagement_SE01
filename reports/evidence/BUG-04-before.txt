@@ -1,0 +1,13 @@
+Code: a8db31f (trước khi sửa) + TC-UNI. Lệnh: dotnet test tests/BlueMoon.API.Tests --filter "DisplayName~TC-UNI"
+
+  Failed TC-UNI-03 Nhiều người cùng thêm chủ hộ → chỉ một chủ hộ (BUG-04) [643 ms]
+Expected: 1
+Actual:   6
+  Failed TC-UNI-02 Nhiều người cùng thêm hộ vào một căn → chỉ một hộ đang ở (BUG-04) [310 ms]
+Expected: 1
+Actual:   8
+  Failed TC-UNI-01 Nhiều người cùng tạo đợt thu một tháng → chỉ một đợt (BUG-04) [193 ms]
+Expected: 1
+Actual:   8
+Total tests: 3
+     Failed: 3

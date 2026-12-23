@@ -109,14 +109,7 @@ public sealed class HouseholdsController : ControllerBase
 
         _context.Households.Add(household);
         await MarkApartmentOccupied(dto.ApartmentId, true);
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            return Conflict(new { message = "Household code already exists or the apartment reference is invalid." });
-        }
+        await _context.SaveChangesAsync(); // trùng dữ liệu → ApiExceptionHandler trả 409
 
         var response = await Project(_context.Households.AsNoTracking().Where(h => h.Id == household.Id)).FirstAsync();
         return CreatedAtAction(nameof(GetById), new { id = household.Id }, response);
@@ -151,14 +144,7 @@ public sealed class HouseholdsController : ControllerBase
         if (dto.IsActive)
             await MarkApartmentOccupied(dto.ApartmentId, true);
 
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            return Conflict(new { message = "Household code already exists or the apartment reference is invalid." });
-        }
+        await _context.SaveChangesAsync(); // trùng dữ liệu → ApiExceptionHandler trả 409
 
         return NoContent();
     }
