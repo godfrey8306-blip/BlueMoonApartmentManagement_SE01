@@ -45,11 +45,6 @@ export interface HouseholdCreateInput {
 export interface HouseholdUpdateInput extends HouseholdCreateInput {
   isActive: boolean
 }
-export interface HouseholdFilter {
-  apartmentId?: number
-  isActive?: boolean
-  householdCode?: string
-}
 
 // ── Residents ────────────────────────────────────────────────
 export interface Resident {
@@ -78,12 +73,6 @@ export interface ResidentInput {
   relationship: string
   isHouseholdHead: boolean
   status: string
-}
-export interface ResidentFilter {
-  householdId?: number
-  apartmentId?: number
-  name?: string
-  status?: string
 }
 
 // ── Residence histories ──────────────────────────────────────
@@ -114,12 +103,6 @@ export interface ResidentHistoryInput {
   note: string
   previousValue: string | null
   newValue: string | null
-}
-export interface ResidentHistoryFilter {
-  residentId?: number
-  historyType?: string
-  fromDate?: string
-  toDate?: string
 }
 
 // ── Fee categories ───────────────────────────────────────────
@@ -180,11 +163,6 @@ export interface FeeCollectionCreateInput {
 export interface FeeCollectionUpdateInput extends FeeCollectionCreateInput {
   status: FeeCollectionStatus
 }
-export interface FeeCollectionFilter {
-  month?: number
-  year?: number
-  status?: string
-}
 
 // ── Fee charges ──────────────────────────────────────────────
 export type FeeChargeStatus = 'Unpaid' | 'PartiallyPaid' | 'Paid'
@@ -223,12 +201,6 @@ export interface FeeChargeCreateInput {
 export interface FeeChargeUpdateInput {
   quantity: number
   dueDate: string | null
-}
-export interface FeeChargeFilter {
-  feeCollectionId?: number
-  apartmentId?: number
-  feeCategoryId?: number
-  status?: string
 }
 export interface FeeChargeDebtSummary {
   apartmentId: number
@@ -275,11 +247,6 @@ export interface PaymentCreateInput {
   paymentMethod: string
   note: string | null
   details: { feeChargeId: number; amount: number }[]
-}
-export interface PaymentFilter {
-  apartmentId?: number
-  feeChargeId?: number
-  receiptNumber?: string
 }
 export interface PaymentDetailHistory {
   paymentId: number
