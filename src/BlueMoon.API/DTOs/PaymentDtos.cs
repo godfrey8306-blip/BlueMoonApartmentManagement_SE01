@@ -67,3 +67,26 @@ public sealed class PaymentDetailResponseDto
     /// <summary>Nộp sau hạn (so theo ngày VN).</summary>
     public bool IsLate { get; init; }
 }
+
+/// <summary>Bộ lọc của GET /api/payments. Q: mã phiếu / mã căn / tên người nộp (không dấu).</summary>
+public sealed class PaymentFilter
+{
+    public string? Q { get; set; }
+    public int? ApartmentId { get; set; }
+    public int? FeeChargeId { get; set; }
+    public int? FeeCollectionId { get; set; }
+    public string? ReceiptNumber { get; set; }
+    public DateTime? FromDate { get; set; }
+    public DateTime? ToDate { get; set; }
+    public string? Method { get; set; }
+    public string? Building { get; set; }
+}
+
+public sealed class PaymentDetailHistoryDto
+{
+    public int PaymentId { get; init; }
+    public string ReceiptNumber { get; init; } = string.Empty;
+    public DateTime PaymentDate { get; init; }
+    public string PaymentMethod { get; init; } = string.Empty;
+    public decimal Amount { get; init; }
+}

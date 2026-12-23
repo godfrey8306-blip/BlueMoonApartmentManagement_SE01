@@ -1,0 +1,11 @@
+Cùng test với BUG-01-before.txt, chạy trên code đã sửa (khóa SELECT … FOR UPDATE trước khi kiểm tra số nợ).
+
+  Passed TC-PAY-03 Số tiền vượt nợ, bằng 0 hoặc âm bị từ chối(amount: 100000,00999999999, expected: Conflict) [1 s]
+  Passed TC-PAY-03 Số tiền vượt nợ, bằng 0 hoặc âm bị từ chối(amount: -1, expected: BadRequest) [75 ms]
+  Passed TC-PAY-03 Số tiền vượt nợ, bằng 0 hoặc âm bị từ chối(amount: 0, expected: BadRequest) [46 ms]
+  Passed TC-PAY-05 Nhiều người cùng thu một khoản → chỉ một phiếu thành công (BUG-01) [341 ms]
+  Passed TC-PAY-04 Không thu khoản của căn hộ khác [60 ms]
+  Passed TC-PAY-02 Nộp một phần → PartiallyPaid, nộp nốt → Paid [93 ms]
+  Passed TC-PAY-01 Nộp đủ → khoản chuyển sang Paid [55 ms]
+Total tests: 7
+     Passed: 7

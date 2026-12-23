@@ -1,3 +1,5 @@
+> **Bản lịch sử của v1.0 (11/2026).** Một số nhận xét bên dưới không còn đúng với code hiện tại; kết quả kiểm thử mới nhất nằm ở `reports/`.
+
 # Backend Acceptance Report — BlueMoon Apartment Management v1.0
 
 ## Conclusion

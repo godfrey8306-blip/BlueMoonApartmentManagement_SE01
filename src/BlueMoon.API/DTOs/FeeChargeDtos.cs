@@ -128,3 +128,25 @@ public sealed class ReminderRequestDto
     [StringLength(1000)]
     public string? Message { get; set; }
 }
+
+/// <summary>Bộ lọc của GET /api/fee-charges.</summary>
+public sealed class FeeChargeFilter
+{
+    public int? FeeCollectionId { get; set; }
+    public int? ApartmentId { get; set; }
+    public int? FeeCategoryId { get; set; }
+
+    [RegularExpression("^(Unpaid|PartiallyPaid|Paid)$", ErrorMessage = "Status must be Unpaid, PartiallyPaid, or Paid.")]
+    public string? Status { get; set; }
+    public string? Building { get; set; }
+
+    /// <summary>Mã căn / mã hộ / tên chủ hộ (không dấu).</summary>
+    public string? Q { get; set; }
+    public bool? Overdue { get; set; }
+
+    /// <summary>Còn nợ và đến hạn trong 7 ngày tới.</summary>
+    public bool? DueSoon { get; set; }
+    public bool? Outstanding { get; set; }
+    public DateTime? DueFrom { get; set; }
+    public DateTime? DueTo { get; set; }
+}

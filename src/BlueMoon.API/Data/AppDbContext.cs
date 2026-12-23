@@ -152,6 +152,8 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<FeeCharge>()
             .HasIndex(f => new { f.FeeCollectionId, f.ApartmentId, f.FeeCategoryId }).IsUnique();
         modelBuilder.Entity<FeeCharge>()
+            .ToTable(t => t.HasCheckConstraint("CK_FeeCharges_PaidAmount", "\"PaidAmount\" >= 0 AND \"PaidAmount\" <= \"Amount\""));
+        modelBuilder.Entity<FeeCharge>()
             .HasIndex(f => f.DueDate);
         modelBuilder.Entity<FeeCharge>()
             .HasIndex(f => f.Status);

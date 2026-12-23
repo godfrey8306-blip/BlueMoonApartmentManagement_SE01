@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace BlueMoon.API.DTOs;
 
-public sealed class FeeCategoryCreateDto
+public class FeeCategoryCreateDto
 {
     [Required]
     [StringLength(100, MinimumLength = 1)]
@@ -25,27 +25,8 @@ public sealed class FeeCategoryCreateDto
     public bool IsMandatory { get; set; }
 }
 
-public sealed class FeeCategoryUpdateDto
+public sealed class FeeCategoryUpdateDto : FeeCategoryCreateDto
 {
-    [Required]
-    [StringLength(100, MinimumLength = 1)]
-    public string Name { get; set; } = string.Empty;
-
-    [StringLength(500)]
-    public string? Description { get; set; }
-
-    [Required]
-    [StringLength(50, MinimumLength = 1)]
-    public string Unit { get; set; } = string.Empty;
-
-    [Range(typeof(decimal), "0", "1000000000000", ParseLimitsInInvariantCulture = true)]
-    public decimal UnitPrice { get; set; }
-
-    [Required]
-    [StringLength(50, MinimumLength = 1)]
-    public string CalculationMethod { get; set; } = string.Empty;
-
-    public bool IsMandatory { get; set; }
     public bool IsActive { get; set; } = true;
 }
 

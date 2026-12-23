@@ -156,7 +156,10 @@ namespace BlueMoon.API.Migrations
                     b.HasIndex("FeeCollectionId", "ApartmentId", "FeeCategoryId")
                         .IsUnique();
 
-                    b.ToTable("FeeCharges");
+                    b.ToTable("FeeCharges", t =>
+                        {
+                            t.HasCheckConstraint("CK_FeeCharges_PaidAmount", "\"PaidAmount\" >= 0 AND \"PaidAmount\" <= \"Amount\"");
+                        });
                 });
 
             modelBuilder.Entity("BlueMoon.API.Models.FeeCollection", b =>
