@@ -7,7 +7,9 @@ namespace BlueMoon.API.Data;
 /// <summary>
 /// Sinh dữ liệu mẫu để demo / kiểm thử:  dotnet run -- --seed [--reset] [--residents N] [--exit]
 ///
-/// - Mặc định ~260 nhân khẩu, 3 tòa × 9 tầng × 4 căn = 108 căn hộ.
+/// - Mặc định 2 tòa × 6 tầng × 4 căn = 48 căn hộ, khoảng 120 nhân khẩu, 4 đợt thu gần nhất.
+/// - Ba căn cố định để demo: A-0101 nợ quá hạn, A-0102 đóng đủ, A-0103 đóng một phần.
+/// - Kỳ hiện tại chưa có hóa đơn điện, nước, internet để demo chức năng nhập hóa đơn.
 /// - --residents 20000 → tự tăng số tòa/tầng (dùng để đo hiệu năng tìm kiếm, NFR-005).
 /// - Random có seed cố định → mỗi lần chạy cho cùng một bộ dữ liệu.
 /// - --reset XÓA toàn bộ dữ liệu nghiệp vụ (giữ tài khoản nhân viên) trước khi seed.
@@ -15,6 +17,10 @@ namespace BlueMoon.API.Data;
 public static class DevDataSeeder
 {
     private const string ResidentPassword = "Cudan@123";
+    private const string DebtorCode = "A-0101";
+    private const string PaidUpCode = "A-0102";
+    private const string PartialCode = "A-0103";
+    private const int Periods = 4;
 
     private static readonly string[] Surnames =
         ["Nguyễn", "Nguyễn", "Nguyễn", "Trần", "Trần", "Lê", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Vũ", "Võ", "Đặng", "Bùi", "Đỗ", "Hồ", "Ngô", "Dương", "Lý", "Đinh", "Trịnh", "Mai", "Tạ"];
@@ -54,7 +60,7 @@ public static class DevDataSeeder
 
         // ── 1. Căn hộ ─────────────────────────────────────────
         var large = targetResidents > 1000;
-        var floors = large ? 25 : 9;
+        var floors = large ? 25 : 6;
         var unitsPerFloor = large ? 10 : 4;
         var apartmentsNeeded = (int)Math.Ceiling(targetResidents / 3.1 / 0.82);
         var buildingCount = Math.Max(1, (int)Math.Ceiling(apartmentsNeeded / (double)(floors * unitsPerFloor)));
@@ -87,9 +93,7 @@ public static class DevDataSeeder
         var maintenanceCount = 0;
         foreach (var apartment in apartments)
         {
-            if (residents.Count >= targetResidents)
-                break;
-            var forceOccupied = apartment.ApartmentCode.EndsWith("-0101");
+            var forceOccupied = apartment.ApartmentCode is DebtorCode or PaidUpCode or PartialCode;
             if (!forceOccupied && rng.NextDouble() < 0.16)
             {
                 if (rng.NextDouble() < 0.12 && maintenanceCount < 5)
@@ -101,7 +105,8 @@ public static class DevDataSeeder
             }
 
             apartment.Status = "Occupied";
-            var created = today.AddDays(-rng.Next(60, 365 * 8));
+            // Hộ demo ở từ hơn một năm trước để có mặt trong mọi đợt thu
+            var created = today.AddDays(-rng.Next(forceOccupied ? 400 : 60, 365 * 8));
             var household = new Household
             {
                 HouseholdCode = $"HK-{apartment.Building}{apartment.ApartmentCode[(apartment.Building.Length + 1)..]}",
@@ -122,17 +127,71 @@ public static class DevDataSeeder
         await db.SaveChangesAsync();
         Log($"{households.Count} hộ, {residents.Count} nhân khẩu, {histories.Count} biến động cư trú.");
 
+        // Xe gửi: mỗi hộ 0–2 xe máy, khoảng 1/4 số hộ có ô tô
+        var vehicles = new List<Vehicle>();
+        var plates = new HashSet<string>();
+        foreach (var household in households)
+        {
+            var code = household.Apartment!.ApartmentCode;
+            var (motorbikes, cars) = code switch
+            {
+                PaidUpCode => (1, 1),
+                PartialCode => (2, 0),
+                _ => (rng.Next(0, 3), rng.NextDouble() < 0.25 ? 1 : 0)
+            };
+            for (var i = 0; i < motorbikes + cars; i++)
+            {
+                var isCar = i >= motorbikes;
+                string plate;
+                do plate = isCar ? $"30{(char)('A' + rng.Next(0, 8))}{rng.Next(10000, 99999)}" : $"29{(char)('B' + rng.Next(0, 8))}{rng.Next(1, 9)}{rng.Next(10000, 99999)}";
+                while (!plates.Add(plate));
+                var start = code is PaidUpCode or PartialCode
+                    ? household.CreatedAt
+                    : Later(household.CreatedAt, today.AddDays(-rng.Next(30, 700)), today);
+                vehicles.Add(new Vehicle
+                {
+                    ApartmentId = household.ApartmentId,
+                    ResidentId = residents.First(r => r.Household == household && r.IsHouseholdHead).Id,
+                    VehicleType = isCar ? Vehicle.Car : Vehicle.Motorbike,
+                    LicensePlate = plate,
+                    StartDate = VnClock.AsDate(start),
+                    // A-0103 ngừng gửi một xe giữa tháng trước: tháng trước còn tính phí, tháng này thì không
+                    EndDate = code == PartialCode && i == 0
+                        ? VnClock.StartOfMonth(today.Year, today.Month).AddMonths(-1).AddDays(14)
+                        : null
+                });
+            }
+        }
+        db.Vehicles.AddRange(vehicles);
+        await db.SaveChangesAsync();
+        Log($"{vehicles.Count} xe gửi.");
+
         // ── 3. Danh mục khoản thu ─────────────────────────────
-        var management = new FeeCategory { Name = "Phí quản lý chung cư", Description = "Phí quản lý vận hành tòa nhà, tính theo diện tích căn hộ.", Unit = "m²", UnitPrice = 7000m, CalculationMethod = "PerArea", IsMandatory = true };
-        var cleaning = new FeeCategory { Name = "Phí dịch vụ vệ sinh", Description = "Thu gom rác thải sinh hoạt, tính theo nhân khẩu đang cư trú.", Unit = "người", UnitPrice = 15000m, CalculationMethod = "PerResident", IsMandatory = true };
-        var elevator = new FeeCategory { Name = "Phí bảo trì thang máy", Description = "Bảo trì, kiểm định thang máy định kỳ.", Unit = "căn hộ", UnitPrice = 50000m, CalculationMethod = "Fixed", IsMandatory = true };
-        var scholarship = new FeeCategory { Name = "Quỹ khuyến học", Description = "Đóng góp tự nguyện hỗ trợ học sinh có hoàn cảnh khó khăn dịp khai giảng.", Unit = "căn hộ", UnitPrice = 100000m, CalculationMethod = "Voluntary", IsMandatory = false };
-        db.FeeCategories.AddRange(management, cleaning, elevator, scholarship);
+        // Đơn giá theo đề bài: phí quản lý từ 7.000 đ/m², phí dịch vụ 2.500–16.500 đ/m², xe máy 70.000 đ, ô tô 1.200.000 đ
+        FeeCategory Category(string code, string name, string description, string unit, decimal price, string method) => new()
+        {
+            Code = code, Name = name, Description = description, Unit = unit, CalculationMethod = method,
+            IsMandatory = method != CalculationMethods.Voluntary,
+            Prices = [new FeePrice { UnitPrice = price, EffectiveFrom = VnClock.StartOfMonth(2023, 1), CreatedByUserId = accountant.Id }]
+        };
+        var management = Category("PQL", "Phí quản lý chung cư", "Quản lý, vận hành tòa nhà; tính theo diện tích căn hộ.", "m²", 7000m, CalculationMethods.PerArea);
+        var service = Category("PDV", "Phí dịch vụ chung cư", "Vệ sinh, an ninh, cảnh quan; tính theo diện tích căn hộ.", "m²", 4000m, CalculationMethods.PerArea);
+        // Tăng giá từ tháng trước: hai kỳ đầu tính 4.000 đ, hai kỳ sau tính 4.500 đ
+        var raisedFrom = VnClock.StartOfMonth(today.Year, today.Month).AddMonths(-1);
+        service.Prices.Add(new FeePrice { UnitPrice = 4500m, EffectiveFrom = raisedFrom, CreatedAt = raisedFrom.AddDays(-10), CreatedByUserId = accountant.Id });
+        var motorbike = Category("GUIXEMAY", "Phí gửi xe máy", "Thu hằng tháng theo số xe máy đăng ký.", "xe", 70000m, CalculationMethods.PerMotorbike);
+        var car = Category("GUIOTO", "Phí gửi ô tô", "Thu hằng tháng theo số ô tô đăng ký.", "xe", 1200000m, CalculationMethods.PerCar);
+        var electricity = Category("DIEN", "Tiền điện", "Thu hộ theo hóa đơn của công ty điện lực.", "hóa đơn", 0m, CalculationMethods.ProviderBill);
+        var water = Category("NUOC", "Tiền nước", "Thu hộ theo hóa đơn của công ty nước sạch.", "hóa đơn", 0m, CalculationMethods.ProviderBill);
+        var internet = Category("INTERNET", "Tiền internet", "Thu hộ theo thông báo của nhà mạng.", "hóa đơn", 0m, CalculationMethods.ProviderBill);
+        var scholarship = Category("QKH", "Quỹ khuyến học", "Đóng góp tự nguyện hỗ trợ học sinh trong khu dân cư.", "lần", 0m, CalculationMethods.Voluntary);
+        var poorFund = Category("QNN", "Quỹ vì người nghèo", "Đóng góp tự nguyện phối hợp với địa phương.", "lần", 0m, CalculationMethods.Voluntary);
+        db.FeeCategories.AddRange(management, service, motorbike, car, electricity, water, internet, scholarship, poorFund);
         await db.SaveChangesAsync();
 
-        // ── 4. Đợt thu 6 tháng gần nhất ───────────────────────
+        // ── 4. Các đợt thu gần nhất ───────────────────────────
         var collections = new List<FeeCollection>();
-        for (var i = 5; i >= 0; i--)
+        for (var i = Periods - 1; i >= 0; i--)
         {
             var month = today.AddMonths(-i);
             collections.Add(new FeeCollection
@@ -150,26 +209,35 @@ public static class DevDataSeeder
         await db.SaveChangesAsync();
 
         // ── 5. Khoản phải thu ─────────────────────────────────
-        var activeCount = residents
-            .Where(r => r.Status is "Active" or "TemporaryResident")
-            .GroupBy(r => r.Household!.ApartmentId)
-            .ToDictionary(g => g.Key, g => g.Count());
+        var vehiclesByApartment = vehicles.ToLookup(v => (v.ApartmentId, v.VehicleType));
         var charges = new List<FeeCharge>();
-        var scholarshipCollection = collections.FirstOrDefault(c => c.Month == 9) ?? collections[^3];
         foreach (var collection in collections)
         foreach (var household in households)
         {
             var apartment = household.Apartment!;
             if (household.CreatedAt > collection.DueDate)
                 continue;
-            AddCharge(charges, collection, apartment, management, apartment.Area);
-            var people = activeCount.GetValueOrDefault(apartment.Id);
-            if (people > 0)
-                AddCharge(charges, collection, apartment, cleaning, people);
-            AddCharge(charges, collection, apartment, elevator, 1);
-            // Khoản tự nguyện: chỉ ghi nhận cho hộ thực sự đóng góp (không phải công nợ)
-            if (collection == scholarshipCollection && rng.NextDouble() < 0.45)
-                AddCharge(charges, collection, apartment, scholarship, 1);
+            void Add(FeeCategory category, decimal quantity, decimal? billAmount = null)
+            {
+                if (quantity > 0)
+                    charges.Add(FeeCharge.Create(collection.Id, apartment.Id, category.Id, quantity,
+                        billAmount ?? PriceFor(category, collection), collection.DueDate));
+            }
+            int Parked(string type) => vehiclesByApartment[(apartment.Id, type)]
+                .Count(v => v.StartDate <= VnClock.EndOfMonth(collection.Year, collection.Month) &&
+                            (v.EndDate == null || v.EndDate >= VnClock.StartOfMonth(collection.Year, collection.Month)));
+
+            Add(management, apartment.Area);
+            Add(service, apartment.Area);
+            Add(motorbike, Parked(Vehicle.Motorbike));
+            Add(car, Parked(Vehicle.Car));
+            // Kỳ hiện tại chưa có hóa đơn nhà cung cấp → để demo chức năng nhập hóa đơn
+            if (collection == collections[^1])
+                continue;
+            Add(electricity, 1, rng.Next(200, 1800) * 1000m);
+            Add(water, 1, rng.Next(60, 350) * 1000m);
+            if (household.Id % 3 != 0)
+                Add(internet, 1, 220_000m);
         }
         db.FeeCharges.AddRange(charges);
         await db.SaveChangesAsync();
@@ -177,7 +245,13 @@ public static class DevDataSeeder
 
         // ── 6. Thanh toán theo hành vi từng hộ ────────────────
         var profiles = households.ToDictionary(h => h.ApartmentId, h =>
-            h.Apartment!.ApartmentCode.EndsWith("A-0101") ? PayerProfile.Delinquent : PickProfile(rng));
+            h.Apartment!.ApartmentCode switch
+        {
+            DebtorCode => PayerProfile.Delinquent,
+            PaidUpCode => PayerProfile.Punctual,
+            PartialCode => PayerProfile.Partial,
+            _ => PickProfile(rng)
+        });
         var chargesByKey = charges
             .GroupBy(c => (c.ApartmentId, c.FeeCollectionId))
             .ToDictionary(g => g.Key, g => g.ToList());
@@ -190,8 +264,7 @@ public static class DevDataSeeder
             var collection = collections.First(c => c.Id == collectionId);
             var monthsAgo = (today.Year - collection.Year) * 12 + today.Month - collection.Month;
             var profile = profiles[apartmentId];
-            var mandatory = group.Where(c => c.FeeCategoryId != scholarship.Id).ToList();
-            var voluntary = group.FirstOrDefault(c => c.FeeCategoryId == scholarship.Id);
+            var mandatory = group;
             var start = new DateTime(collection.Year, collection.Month, 3, 0, 0, 0, DateTimeKind.Utc);
 
             (bool pay, DateTime day, decimal ratio) plan = profile switch
@@ -206,15 +279,7 @@ public static class DevDataSeeder
             if (monthsAgo == 0 && profile == PayerProfile.Punctual && rng.NextDouble() < 0.35)
                 plan.pay = false;
             if (!plan.pay || plan.day > today)
-            {
-                if (voluntary is not null)
-                {
-                    var giftDay = start.AddDays(rng.Next(0, 20));
-                    if (giftDay <= today)
-                        payments.Add(CreatePayment(rng, apartmentId, heads.GetValueOrDefault(apartmentId), staff, giftDay, [(voluntary, voluntary.Amount)], receiptSeq));
-                }
                 continue;
-            }
 
             var details = new List<(FeeCharge Charge, decimal Amount)>();
             foreach (var charge in mandatory)
@@ -222,8 +287,6 @@ public static class DevDataSeeder
                 var amount = decimal.Round(charge.Amount * plan.ratio, 0, MidpointRounding.AwayFromZero);
                 if (amount > 0) details.Add((charge, amount));
             }
-            if (voluntary is not null)
-                details.Add((voluntary, voluntary.Amount));
             if (details.Count == 0)
                 continue;
 
@@ -245,8 +308,36 @@ public static class DevDataSeeder
         await db.SaveChangesAsync();
         Log($"{payments.Count} phiếu thu, tổng {payments.Sum(p => p.TotalAmount):N0} đ.");
 
+        // ── Đợt quyên góp tự nguyện ───────────────────────────
+        var gifts = new[] { 20_000m, 50_000m, 100_000m, 200_000m, 500_000m };
+        var campaigns = new[]
+        {
+            new DonationCampaign { FeeCategory = scholarship, Name = "Khuyến học, khuyến tài", Purpose = "Tặng quà học sinh giỏi và học sinh có hoàn cảnh khó khăn.", StartDate = today.AddDays(-110), EndDate = today.AddDays(-80), IsClosed = true },
+            new DonationCampaign { FeeCategory = poorFund, Name = "Chung tay vì người nghèo", Purpose = "Ủng hộ các hộ nghèo trong phường.", StartDate = today.AddDays(-14), EndDate = today.AddDays(30) }
+        };
+        foreach (var campaign in campaigns)
+        foreach (var household in households.Where(h => h.CreatedAt <= campaign.StartDate))
+        {
+            // Đa số không đóng hoặc đóng một lần, một số hộ đóng hai lần
+            var times = household.Apartment!.ApartmentCode == PaidUpCode ? 2 : rng.NextDouble() switch { < 0.55 => 0, < 0.9 => 1, _ => 2 };
+            for (var i = 0; i < times; i++)
+            {
+                campaign.Donations.Add(new Donation
+                {
+                    ApartmentId = household.ApartmentId,
+                    Amount = Pick(rng, gifts),
+                    DonatedOn = campaign.StartDate.AddDays(rng.Next(0, 14)),
+                    PaymentMethod = rng.NextDouble() < 0.6 ? "Tiền mặt" : "Chuyển khoản",
+                    ReceivedByUserId = accountant.Id
+                });
+            }
+        }
+        db.DonationCampaigns.AddRange(campaigns);
+        await db.SaveChangesAsync();
+        Log($"{campaigns.Length} đợt quyên góp, {campaigns.Sum(c => c.Donations.Count)} lượt đóng góp.");
+
         // ── 7. Tài khoản cư dân ───────────────────────────────
-        var accountHouseholds = households.Take(large ? 200 : 30).ToList();
+        var accountHouseholds = households.Take(large ? 200 : 10).ToList();
         var passwordHash = hasher.Hash(ResidentPassword);
         var residentUsers = accountHouseholds.Select(h => new User
         {
@@ -300,7 +391,7 @@ public static class DevDataSeeder
             }
 
             // Nhắc nợ 7 ngày sau hạn nếu khi đó vẫn còn nợ
-            var outstanding = group.Where(c => c.FeeCategoryId != scholarship.Id).Sum(c => c.Amount - c.PaidAmount);
+            var outstanding = group.Sum(c => c.Amount - c.PaidAmount);
             var reminderAt = collection.DueDate.AddDays(7).AddHours(2);
             if (outstanding > 0 && reminderAt <= today)
             {
@@ -364,7 +455,7 @@ public static class DevDataSeeder
                 RecipientUserId = s.Id, Type = "Reminder", Severity = "warning",
                 Title = "Đã gửi nhắc nợ quá hạn",
                 Message = $"Đã nhắc nợ {notices.Where(n => n.Type == "Reminder").Select(n => n.ApartmentId).Distinct().Count()} căn hộ có khoản quá hạn.",
-                Link = "/fee-charges?overdue=true",
+                Link = "/fee-charges?view=overdue",
                 CreatedAt = DateTime.UtcNow.AddDays(-3), CreatedByUserId = accountant.Id
             });
             foreach (var p in payments.OrderByDescending(p => p.PaymentDate).Take(4))
@@ -390,6 +481,10 @@ public static class DevDataSeeder
 
     // ── Helpers ───────────────────────────────────────────────
 
+    private static decimal PriceFor(FeeCategory category, FeeCollection collection) =>
+        category.Prices.Where(p => p.EffectiveFrom <= VnClock.StartOfMonth(collection.Year, collection.Month))
+            .MaxBy(p => p.EffectiveFrom)!.UnitPrice;
+
     private static void Log(string message) => Console.WriteLine($"[seed] {message}");
 
     private static string BuildingName(int index) =>
@@ -404,6 +499,9 @@ public static class DevDataSeeder
             DELETE FROM "Payments";
             DELETE FROM "FeeCharges";
             DELETE FROM "FeeCollections";
+            DELETE FROM "Donations";
+            DELETE FROM "DonationCampaigns";
+            DELETE FROM "FeePrices";
             DELETE FROM "FeeCategories";
             DELETE FROM "ResidenceHistories";
             DELETE FROM "Vehicles";
@@ -414,7 +512,7 @@ public static class DevDataSeeder
             DELETE FROM "Apartments";
             """);
         foreach (var table in new[] { "Notifications", "FeeNotices", "PaymentDetails", "Payments", "FeeCharges", "FeeCollections",
-                     "FeeCategories", "ResidenceHistories", "Vehicles", "Residents", "Households", "Apartments" })
+                     "Donations", "DonationCampaigns", "FeePrices", "FeeCategories", "ResidenceHistories", "Vehicles", "Residents", "Households", "Apartments" })
         {
 #pragma warning disable EF1002 // tên bảng là hằng số nội bộ, không phải dữ liệu người dùng
             await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{table}\" ALTER COLUMN \"Id\" RESTART WITH 1;");
@@ -457,22 +555,6 @@ public static class DevDataSeeder
         };
     }
 
-    private static void AddCharge(List<FeeCharge> charges, FeeCollection collection, Apartment apartment, FeeCategory category, decimal quantity)
-    {
-        charges.Add(new FeeCharge
-        {
-            FeeCollectionId = collection.Id,
-            ApartmentId = apartment.Id,
-            FeeCategoryId = category.Id,
-            Quantity = quantity,
-            UnitPrice = category.UnitPrice,
-            Amount = decimal.Round(quantity * category.UnitPrice, 2, MidpointRounding.AwayFromZero),
-            PaidAmount = 0m,
-            DueDate = collection.DueDate,
-            Status = "Unpaid"
-        });
-    }
-
     private static Payment CreatePayment(
         Random rng,
         int apartmentId,
@@ -499,8 +581,7 @@ public static class DevDataSeeder
         foreach (var (charge, amount) in details)
         {
             payment.PaymentDetails.Add(new PaymentDetail { FeeChargeId = charge.Id, Amount = amount });
-            charge.PaidAmount += amount;
-            charge.Status = charge.PaidAmount <= 0 ? "Unpaid" : charge.PaidAmount < charge.Amount ? "PartiallyPaid" : "Paid";
+            charge.ReceivePayment(amount);
         }
         payment.TotalAmount = details.Sum(d => d.Amount);
         return payment;
@@ -592,7 +673,7 @@ public static class DevDataSeeder
             }
         }
 
-        if (rng.NextDouble() < 0.06)
+        if (rng.NextDouble() < 0.06 || household.Apartment!.ApartmentCode == PartialCode)
         {
             var guest = Person(rng, household, identities, today, Pick(rng, Surnames), rng.NextDouble() < 0.5, rng.Next(19, 30), "Người thuê trọ", false);
             guest.Status = "TemporaryResident";

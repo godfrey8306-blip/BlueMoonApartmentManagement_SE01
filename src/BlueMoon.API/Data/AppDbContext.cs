@@ -18,10 +18,13 @@ public class AppDbContext : DbContext
     public DbSet<ResidenceHistory> ResidenceHistories { get; set; }
     public DbSet<Vehicle> Vehicles { get; set; }
     public DbSet<FeeCategory> FeeCategories { get; set; }
+    public DbSet<FeePrice> FeePrices { get; set; }
     public DbSet<FeeCollection> FeeCollections { get; set; }
     public DbSet<FeeCharge> FeeCharges { get; set; }
     public DbSet<Payment> Payments { get; set; }
     public DbSet<PaymentDetail> PaymentDetails { get; set; }
+    public DbSet<DonationCampaign> DonationCampaigns { get; set; }
+    public DbSet<Donation> Donations { get; set; }
     public DbSet<Notification> Notifications { get; set; }
     public DbSet<FeeNotice> FeeNotices { get; set; }
 
@@ -78,6 +81,12 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Household>()
             .HasIndex(h => h.HouseholdCode).IsUnique();
         modelBuilder.Entity<Household>()
+            .HasIndex(h => h.ApartmentId);
+        // Mỗi căn hộ chỉ có một hộ đang ở
+        modelBuilder.Entity<Household>()
+            .HasIndex(h => h.ApartmentId, UniqueRules.ActiveHousehold)
+            .IsUnique().HasFilter("\"IsActive\"");
+        modelBuilder.Entity<Household>()
             .HasIndex(h => h.HouseholdCode, "IX_Households_HouseholdCode_trgm")
             .HasMethod("gin")
             .HasOperators("gin_trgm_ops");
@@ -91,6 +100,12 @@ public class AppDbContext : DbContext
         // RESIDENT
         modelBuilder.Entity<Resident>()
             .HasIndex(r => r.IdentityNumber).IsUnique();
+        modelBuilder.Entity<Resident>()
+            .HasIndex(r => r.HouseholdId);
+        // Mỗi hộ chỉ có một chủ hộ
+        modelBuilder.Entity<Resident>()
+            .HasIndex(r => r.HouseholdId, UniqueRules.HouseholdHead)
+            .IsUnique().HasFilter("\"IsHouseholdHead\"");
         modelBuilder.Entity<Resident>()
             .HasIndex(r => r.Status);
         modelBuilder.Entity<Resident>()
@@ -124,7 +139,11 @@ public class AppDbContext : DbContext
             .HasForeignKey(r => r.CreatedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // VEHICLE
+        // VEHICLE: một biển số chỉ có một lượt đang gửi
+        modelBuilder.Entity<Vehicle>()
+            .HasIndex(v => v.LicensePlate).IsUnique().HasFilter("\"EndDate\" IS NULL");
+        modelBuilder.Entity<Vehicle>()
+            .ToTable(t => t.HasCheckConstraint("CK_Vehicles_Dates", "\"EndDate\" IS NULL OR \"EndDate\" >= \"StartDate\""));
         modelBuilder.Entity<Vehicle>()
             .HasOne(v => v.Apartment)
             .WithMany(a => a.Vehicles)
@@ -139,9 +158,40 @@ public class AppDbContext : DbContext
 
         // FEE CATEGORY
         modelBuilder.Entity<FeeCategory>()
-            .Property(f => f.UnitPrice).HasPrecision(18, 2);
+            .HasIndex(f => f.Code).IsUnique();
+        modelBuilder.Entity<FeePrice>(price =>
+        {
+            price.Property(p => p.UnitPrice).HasPrecision(18, 2);
+            price.HasIndex(p => new { p.FeeCategoryId, p.EffectiveFrom });
+            price.HasOne(p => p.FeeCategory).WithMany(c => c.Prices)
+                .HasForeignKey(p => p.FeeCategoryId).OnDelete(DeleteBehavior.Cascade);
+            price.HasOne<User>().WithMany()
+                .HasForeignKey(p => p.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+            price.ToTable(t => t.HasCheckConstraint("CK_FeePrices_UnitPrice", "\"UnitPrice\" >= 0"));
+        });
 
-        // FEE COLLECTION
+        // ĐÓNG GÓP TỰ NGUYỆN
+        modelBuilder.Entity<DonationCampaign>(campaign =>
+        {
+            campaign.HasOne(c => c.FeeCategory).WithMany()
+                .HasForeignKey(c => c.FeeCategoryId).OnDelete(DeleteBehavior.Restrict);
+            campaign.ToTable(t => t.HasCheckConstraint("CK_DonationCampaigns_Dates", "\"EndDate\" >= \"StartDate\""));
+        });
+        modelBuilder.Entity<Donation>(donation =>
+        {
+            donation.Property(d => d.Amount).HasPrecision(18, 2);
+            donation.HasOne(d => d.Campaign).WithMany(c => c.Donations)
+                .HasForeignKey(d => d.CampaignId).OnDelete(DeleteBehavior.Restrict);
+            donation.HasOne(d => d.Apartment).WithMany()
+                .HasForeignKey(d => d.ApartmentId).OnDelete(DeleteBehavior.Restrict);
+            donation.HasOne<User>().WithMany()
+                .HasForeignKey(d => d.ReceivedByUserId).OnDelete(DeleteBehavior.Restrict);
+            donation.ToTable(t => t.HasCheckConstraint("CK_Donations_Amount", "\"Amount\" > 0"));
+        });
+
+        // FEE COLLECTION: mỗi tháng chỉ có một đợt thu
+        modelBuilder.Entity<FeeCollection>()
+            .HasIndex(f => new { f.Month, f.Year }, UniqueRules.CollectionPeriod).IsUnique();
         modelBuilder.Entity<FeeCollection>()
             .HasOne<User>()
             .WithMany()
@@ -151,6 +201,8 @@ public class AppDbContext : DbContext
         // FEE CHARGE
         modelBuilder.Entity<FeeCharge>()
             .HasIndex(f => new { f.FeeCollectionId, f.ApartmentId, f.FeeCategoryId }).IsUnique();
+        modelBuilder.Entity<FeeCharge>()
+            .ToTable(t => t.HasCheckConstraint("CK_FeeCharges_PaidAmount", "\"PaidAmount\" >= 0 AND \"PaidAmount\" <= \"Amount\""));
         modelBuilder.Entity<FeeCharge>()
             .HasIndex(f => f.DueDate);
         modelBuilder.Entity<FeeCharge>()

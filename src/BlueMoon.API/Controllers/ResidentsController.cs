@@ -106,7 +106,7 @@ public sealed class ResidentsController : ControllerBase
     public async Task<ActionResult<ResidentResponseDto>> GetById(int id)
     {
         var resident = await Project(_context.Residents.AsNoTracking().Where(r => r.Id == id)).FirstOrDefaultAsync();
-        return resident is null ? NotFound() : Ok(resident);
+        return resident is null ? NotFound(new { message = "Không tìm thấy nhân khẩu." }) : Ok(resident);
     }
 
     [Authorize(Roles = Roles.Admin)]
@@ -118,11 +118,11 @@ public sealed class ResidentsController : ControllerBase
             return BadRequest(new { message = validationError });
 
         if (!await _context.Households.AnyAsync(h => h.Id == dto.HouseholdId))
-            return NotFound(new { message = "Household not found." });
+            return NotFound(new { message = "Không tìm thấy hộ gia đình." });
 
         var identityNumber = dto.IdentityNumber.Trim();
         if (await _context.Residents.AnyAsync(r => r.IdentityNumber == identityNumber))
-            return Conflict(new { message = "Identity number already exists." });
+            return Conflict(new { message = "Số CCCD/CMND đã tồn tại." });
 
         if (dto.IsHouseholdHead && await _context.Residents.AnyAsync(r =>
                 r.HouseholdId == dto.HouseholdId && r.IsHouseholdHead))
@@ -142,14 +142,7 @@ public sealed class ResidentsController : ControllerBase
         };
 
         _context.Residents.Add(resident);
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            return Conflict(new { message = "Identity number already exists or the household reference is invalid." });
-        }
+        await _context.SaveChangesAsync(); // trùng dữ liệu → ApiExceptionHandler trả 409
 
         var response = await Project(_context.Residents.AsNoTracking().Where(r => r.Id == resident.Id)).FirstAsync();
         return CreatedAtAction(nameof(GetById), new { id = resident.Id }, response);
@@ -165,14 +158,14 @@ public sealed class ResidentsController : ControllerBase
 
         var resident = await _context.Residents.FirstOrDefaultAsync(r => r.Id == id);
         if (resident is null)
-            return NotFound();
+            return NotFound(new { message = "Không tìm thấy nhân khẩu." });
 
         if (!await _context.Households.AnyAsync(h => h.Id == dto.HouseholdId))
-            return NotFound(new { message = "Household not found." });
+            return NotFound(new { message = "Không tìm thấy hộ gia đình." });
 
         var identityNumber = dto.IdentityNumber.Trim();
         if (await _context.Residents.AnyAsync(r => r.IdentityNumber == identityNumber && r.Id != id))
-            return Conflict(new { message = "Identity number already exists." });
+            return Conflict(new { message = "Số CCCD/CMND đã tồn tại." });
 
         if (dto.IsHouseholdHead && await _context.Residents.AnyAsync(r =>
                 r.HouseholdId == dto.HouseholdId && r.IsHouseholdHead && r.Id != id))
@@ -188,14 +181,7 @@ public sealed class ResidentsController : ControllerBase
         resident.IsHouseholdHead = dto.IsHouseholdHead;
         resident.Status = string.IsNullOrWhiteSpace(dto.Status) ? "Active" : dto.Status.Trim();
 
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            return Conflict(new { message = "Identity number already exists or the household reference is invalid." });
-        }
+        await _context.SaveChangesAsync(); // trùng dữ liệu → ApiExceptionHandler trả 409
 
         return NoContent();
     }
@@ -206,7 +192,7 @@ public sealed class ResidentsController : ControllerBase
     {
         var resident = await _context.Residents.FirstOrDefaultAsync(r => r.Id == id);
         if (resident is null)
-            return NotFound();
+            return NotFound(new { message = "Không tìm thấy nhân khẩu." });
 
         var hasRelatedData =
             await _context.ResidenceHistories.AnyAsync(h => h.ResidentId == id) ||
@@ -214,7 +200,7 @@ public sealed class ResidentsController : ControllerBase
             await _context.Payments.AnyAsync(p => p.ResidentId == id);
 
         if (hasRelatedData)
-            return Conflict(new { message = "Cannot delete a resident with related data." });
+            return Conflict(new { message = "Không thể xóa nhân khẩu đã có lịch sử cư trú / thanh toán liên quan." });
 
         _context.Residents.Remove(resident);
         try
@@ -223,7 +209,7 @@ public sealed class ResidentsController : ControllerBase
         }
         catch (DbUpdateException)
         {
-            return Conflict(new { message = "Cannot delete the resident because related data exists." });
+            return Conflict(new { message = "Không thể xóa nhân khẩu vì còn dữ liệu liên quan." });
         }
 
         return NoContent();
@@ -255,7 +241,7 @@ public sealed class ResidentsController : ControllerBase
     private static string? ValidateDateOfBirth(DateTime? dateOfBirth)
     {
         return dateOfBirth.HasValue && VnClock.AsDate(dateOfBirth.Value) > VnClock.Today
-            ? "Date of birth cannot be in the future."
+            ? "Ngày sinh không được ở tương lai."
             : null;
     }
 }

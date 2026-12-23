@@ -54,7 +54,7 @@ public sealed class CreateUserRequest
     public string Email { get; set; } = string.Empty;
 
     [Required]
-    [RegularExpression(Roles.Pattern, ErrorMessage = "Role must be Admin, User or Resident.")]
+    [RegularExpression(Roles.Pattern, ErrorMessage = "Vai trò phải là Admin, User hoặc Resident.")]
     public string Role { get; set; } = "User";
 
     /// <summary>Bắt buộc khi Role = Resident.</summary>
@@ -73,7 +73,7 @@ public sealed class UpdateUserRequest
     public string Email { get; set; } = string.Empty;
 
     [Required]
-    [RegularExpression(Roles.Pattern, ErrorMessage = "Role must be Admin, User or Resident.")]
+    [RegularExpression(Roles.Pattern, ErrorMessage = "Vai trò phải là Admin, User hoặc Resident.")]
     public string Role { get; set; } = "User";
 
     [StringLength(200, MinimumLength = 8)]

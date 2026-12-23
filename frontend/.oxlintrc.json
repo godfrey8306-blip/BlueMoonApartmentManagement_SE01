@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "import"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    // Hai luật này dành cho React Compiler, dự án không dùng; useAsync và useListQuery cố ý đặt trạng thái "đang tải" trong effect.
+    "react/set-state-in-effect": "off",
+    "react/refs": "off",
+    "no-console": ["error", { "allow": ["warn", "error"] }]
+  }
+}

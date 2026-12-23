@@ -80,7 +80,7 @@ public sealed class FeeChargeGenerateDto
     [Range(1, int.MaxValue)]
     public int FeeCategoryId { get; set; }
 
-    /// <summary>auto: theo cách tính của khoản thu (PerArea → diện tích, PerResident → số nhân khẩu, khác → 1); fixed: dùng FixedQuantity.</summary>
+    /// <summary>auto: theo cách tính của khoản thu (xem Services/Fees); fixed: dùng FixedQuantity.</summary>
     [RegularExpression("^(auto|fixed)$")]
     public string Mode { get; set; } = "auto";
 
@@ -116,6 +116,9 @@ public sealed class FeeChargeGenerateResultDto
     public int ExistingCount { get; init; }
     public int CreatedCount { get; init; }
     public decimal TotalAmount { get; init; }
+
+    /// <summary>Đơn giá có hiệu lực ở đầu kỳ thu.</summary>
+    public decimal UnitPrice { get; init; }
     public DateTime DueDate { get; init; }
     public IReadOnlyCollection<FeeChargeGenerateRowDto> Rows { get; init; } = [];
 }
@@ -127,4 +130,66 @@ public sealed class ReminderRequestDto
 
     [StringLength(1000)]
     public string? Message { get; set; }
+}
+
+/// <summary>Bộ lọc của GET /api/fee-charges.</summary>
+public sealed class FeeChargeFilter
+{
+    public int? FeeCollectionId { get; set; }
+    public int? ApartmentId { get; set; }
+    public int? FeeCategoryId { get; set; }
+
+    [RegularExpression("^(Unpaid|PartiallyPaid|Paid)$", ErrorMessage = "Trạng thái phải là Unpaid, PartiallyPaid hoặc Paid.")]
+    public string? Status { get; set; }
+    public string? Building { get; set; }
+
+    /// <summary>Mã căn / mã hộ / tên chủ hộ (không dấu).</summary>
+    public string? Q { get; set; }
+    public bool? Overdue { get; set; }
+
+    /// <summary>Còn nợ và đến hạn trong 7 ngày tới.</summary>
+    public bool? DueSoon { get; set; }
+    public bool? Outstanding { get; set; }
+    public DateTime? DueFrom { get; set; }
+    public DateTime? DueTo { get; set; }
+}
+
+public sealed class ProviderBillImportDto
+{
+    [Range(1, int.MaxValue)]
+    public int FeeCollectionId { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int FeeCategoryId { get; set; }
+    public DateTime? DueDate { get; set; }
+
+    /// <summary>true → chỉ kiểm tra, không ghi.</summary>
+    public bool Preview { get; set; }
+
+    [Required, MinLength(1), MaxLength(20_000)]
+    public List<ProviderBillRowDto> Rows { get; set; } = [];
+}
+
+public sealed class ProviderBillRowDto
+{
+    [Required, StringLength(50)]
+    public string ApartmentCode { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+}
+
+public sealed class ProviderBillResultDto
+{
+    public bool Preview { get; init; }
+    public int ErrorCount { get; init; }
+    public decimal TotalAmount { get; init; }
+    public DateTime DueDate { get; init; }
+    public IReadOnlyCollection<ProviderBillRowResultDto> Rows { get; init; } = [];
+}
+
+public sealed class ProviderBillRowResultDto
+{
+    public int Line { get; init; }
+    public string ApartmentCode { get; init; } = string.Empty;
+    public decimal Amount { get; init; }
+    public string? Error { get; init; }
 }

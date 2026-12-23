@@ -26,6 +26,7 @@ const NAV_SECTIONS: { title?: string; links: NavItem[] }[] = [
       { to: '/apartments', label: '🏢 Căn hộ' },
       { to: '/households', label: '🏘 Hộ gia đình' },
       { to: '/residents', label: '👥 Nhân khẩu' },
+      { to: '/vehicles', label: '🛵 Phương tiện' },
       { to: '/resident-histories', label: '📋 Biến động cư trú', roles: ['Admin'] },
     ],
   },
@@ -36,6 +37,7 @@ const NAV_SECTIONS: { title?: string; links: NavItem[] }[] = [
       { to: '/fee-collections', label: '🗂 Đợt thu & giấy báo' },
       { to: '/fee-charges', label: '💰 Công nợ' },
       { to: '/payments', label: '💳 Thanh toán' },
+      { to: '/donations', label: '🤝 Đóng góp tự nguyện' },
     ],
   },
   {

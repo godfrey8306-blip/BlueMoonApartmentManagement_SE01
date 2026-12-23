@@ -60,7 +60,7 @@ public sealed class UsersController : ControllerBase
     public async Task<ActionResult<UserResponse>> GetById(int id)
     {
         var user = await Users().FirstOrDefaultAsync(u => u.Id == id);
-        return user is null ? NotFound() : Ok(user);
+        return user is null ? NotFound(new { message = "Không tìm thấy tài khoản." }) : Ok(user);
     }
 
     [AllowAnonymous]
@@ -72,7 +72,7 @@ public sealed class UsersController : ControllerBase
             return Forbid();
 
         if (!hasUsers && !string.Equals(request.Role, Roles.Admin, StringComparison.Ordinal))
-            return BadRequest(new { message = "The first account must have the Admin role." });
+            return BadRequest(new { message = "Tài khoản đầu tiên phải có vai trò Admin." });
 
         var householdError = await ValidateHousehold(request.Role, request.HouseholdId);
         if (householdError is not null)
@@ -81,7 +81,7 @@ public sealed class UsersController : ControllerBase
         var username = request.Username.Trim();
         var email = request.Email.Trim();
         if (await _context.Users.AnyAsync(u => u.Username == username || u.Email == email))
-            return Conflict(new { message = "Username or email already exists." });
+            return Conflict(new { message = "Tên đăng nhập hoặc email đã tồn tại." });
 
         var user = new User
         {
@@ -102,7 +102,7 @@ public sealed class UsersController : ControllerBase
         }
         catch (DbUpdateException)
         {
-            return Conflict(new { message = "Username or email already exists." });
+            return Conflict(new { message = "Tên đăng nhập hoặc email đã tồn tại." });
         }
 
         return CreatedAtAction(nameof(GetById), new { id = user.Id }, await Users().FirstAsync(u => u.Id == user.Id));
@@ -114,11 +114,11 @@ public sealed class UsersController : ControllerBase
     {
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id);
         if (user is null)
-            return NotFound();
+            return NotFound(new { message = "Không tìm thấy tài khoản." });
 
         var email = request.Email.Trim();
         if (await _context.Users.AnyAsync(u => u.Email == email && u.Id != id))
-            return Conflict(new { message = "Email already exists." });
+            return Conflict(new { message = "Email đã tồn tại." });
 
         var householdId = request.HouseholdId ?? user.HouseholdId;
         var householdError = await ValidateHousehold(request.Role, householdId);
@@ -130,7 +130,7 @@ public sealed class UsersController : ControllerBase
             var activeAdminCount = await _context.Users.CountAsync(u =>
                 u.IsActive && u.Role == Roles.Admin && u.Id != id);
             if (activeAdminCount == 0)
-                return Conflict(new { message = "At least one active Admin account is required." });
+                return Conflict(new { message = "Hệ thống phải còn ít nhất một tài khoản Admin đang hoạt động." });
         }
 
         user.FullName = request.FullName.Trim();
@@ -150,7 +150,7 @@ public sealed class UsersController : ControllerBase
         }
         catch (DbUpdateException)
         {
-            return Conflict(new { message = "Email already exists." });
+            return Conflict(new { message = "Email đã tồn tại." });
         }
 
         return Ok(await Users().FirstAsync(u => u.Id == id));
@@ -162,17 +162,17 @@ public sealed class UsersController : ControllerBase
     {
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id);
         if (user is null)
-            return NotFound();
+            return NotFound(new { message = "Không tìm thấy tài khoản." });
 
         if (user.Id == User.GetUserId())
-            return Conflict(new { message = "You cannot lock your own account." });
+            return Conflict(new { message = "Bạn không thể khóa chính tài khoản của mình." });
 
         if (user.IsActive && user.Role == Roles.Admin)
         {
             var activeAdminCount = await _context.Users.CountAsync(u =>
                 u.IsActive && u.Role == Roles.Admin && u.Id != id);
             if (activeAdminCount == 0)
-                return Conflict(new { message = "At least one active Admin account is required." });
+                return Conflict(new { message = "Hệ thống phải còn ít nhất một tài khoản Admin đang hoạt động." });
         }
 
         user.IsActive = false;
@@ -186,7 +186,7 @@ public sealed class UsersController : ControllerBase
     {
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id);
         if (user is null)
-            return NotFound();
+            return NotFound(new { message = "Không tìm thấy tài khoản." });
 
         user.IsActive = true;
         await _context.SaveChangesAsync();

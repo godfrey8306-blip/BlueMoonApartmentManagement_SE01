@@ -9,7 +9,7 @@ public sealed class ResidentHistoryCreateDto : IValidatableObject
 
     [Required]
     [RegularExpression("^(MoveIn|MoveOut|TemporaryResidence|TemporaryAbsence|InformationChange)$",
-        ErrorMessage = "HistoryType must be MoveIn, MoveOut, TemporaryResidence, TemporaryAbsence, or InformationChange.")]
+        ErrorMessage = "Loại biến động phải là MoveIn, MoveOut, TemporaryResidence, TemporaryAbsence hoặc InformationChange.")]
     public string HistoryType { get; set; } = string.Empty;
 
     public DateTime StartDate { get; set; }
@@ -34,14 +34,14 @@ public sealed class ResidentHistoryCreateDto : IValidatableObject
         if (StartDate == default)
         {
             yield return new ValidationResult(
-                "StartDate is required.",
+                "Cần nhập ngày bắt đầu.",
                 new[] { nameof(StartDate) });
         }
 
         if (EndDate.HasValue && EndDate.Value < StartDate)
         {
             yield return new ValidationResult(
-                "EndDate cannot be earlier than StartDate.",
+                "Ngày kết thúc không được trước ngày bắt đầu.",
                 new[] { nameof(EndDate) });
         }
 
@@ -49,7 +49,7 @@ public sealed class ResidentHistoryCreateDto : IValidatableObject
             (string.IsNullOrWhiteSpace(PreviousValue) || string.IsNullOrWhiteSpace(NewValue)))
         {
             yield return new ValidationResult(
-                "PreviousValue and NewValue are required for InformationChange.",
+                "Cần nhập giá trị cũ và giá trị mới khi thay đổi thông tin.",
                 new[] { nameof(PreviousValue), nameof(NewValue) });
         }
     }

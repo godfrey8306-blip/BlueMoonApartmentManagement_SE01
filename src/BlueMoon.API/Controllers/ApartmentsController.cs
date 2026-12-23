@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using BlueMoon.API.Data;
 using BlueMoon.API.DTOs;
 using BlueMoon.API.Infrastructure;
@@ -67,7 +67,7 @@ public class ApartmentsController : ControllerBase
     public async Task<ActionResult<ApartmentResponseDto>> GetById(int id)
     {
         var apartment = await Project(_context.Apartments.AsNoTracking().Where(a => a.Id == id)).FirstOrDefaultAsync();
-        return apartment is null ? NotFound() : Ok(apartment);
+        return apartment is null ? NotFound(new { message = "Không tìm thấy căn hộ." }) : Ok(apartment);
     }
 
     // POST: api/apartments
@@ -102,7 +102,7 @@ public class ApartmentsController : ControllerBase
     {
         var apartment = await _context.Apartments.FindAsync(id);
         if (apartment == null)
-            return NotFound();
+            return NotFound(new { message = "Không tìm thấy căn hộ." });
 
         var code = dto.ApartmentCode.Trim();
         if (await _context.Apartments.AnyAsync(a => a.ApartmentCode == code && a.Id != id))
@@ -125,13 +125,14 @@ public class ApartmentsController : ControllerBase
     {
         var apartment = await _context.Apartments.FindAsync(id);
         if (apartment == null)
-            return NotFound();
+            return NotFound(new { message = "Không tìm thấy căn hộ." });
 
         var hasReferences =
             await _context.Households.AnyAsync(h => h.ApartmentId == id) ||
             await _context.Vehicles.AnyAsync(v => v.ApartmentId == id) ||
             await _context.FeeCharges.AnyAsync(f => f.ApartmentId == id) ||
-            await _context.Payments.AnyAsync(p => p.ApartmentId == id);
+            await _context.Payments.AnyAsync(p => p.ApartmentId == id) ||
+            await _context.Donations.AnyAsync(d => d.ApartmentId == id);
 
         if (hasReferences)
             return Conflict(new { message = "Không thể xóa căn hộ đang có dữ liệu liên quan." });

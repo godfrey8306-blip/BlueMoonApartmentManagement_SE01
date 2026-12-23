@@ -1,5 +1,7 @@
 # ĐẶC TẢ FRONTEND SPRINT 1 — DỰ ÁN BLUEMOON (NHÓM SE\_01)
 
+> **Tài liệu lịch sử của Sprint 1.** Một số mô tả không còn đúng với v2.0; xem `03_USER_STORY_TRACEABILITY.md` và `04_DESIGN_UML.md`.
+
 > **Tài liệu tham chiếu:**
 > - Yêu cầu & Backlog: `docs/01_REQUIREMENTS_AND_BACKLOG.md`
 > - Backend API: `src/BlueMoon.API/` (ASP.NET Core Web API, .NET 10)

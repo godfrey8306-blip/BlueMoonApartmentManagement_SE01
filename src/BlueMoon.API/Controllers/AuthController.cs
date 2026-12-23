@@ -37,7 +37,7 @@ public sealed class AuthController : ControllerBase
             .SingleOrDefaultAsync(u => u.Username == username);
 
         if (user is null || !user.IsActive || !_passwordHasher.Verify(request.Password, user.PasswordHash))
-            return Unauthorized(new { message = "Invalid username or password." });
+            return Unauthorized(new { message = "Sai tài khoản hoặc mật khẩu." });
 
         if (user.Role == Roles.Resident && (user.Household is null || !user.Household.IsActive))
             return Unauthorized(new { message = "Tài khoản cư dân không còn gắn với hộ gia đình đang hoạt động." });
@@ -72,7 +72,7 @@ public sealed class AuthController : ControllerBase
 
         var email = request.Email.Trim();
         if (await _context.Users.AnyAsync(u => u.Email == email && u.Id != user.Id))
-            return Conflict(new { message = "Email already exists." });
+            return Conflict(new { message = "Email đã tồn tại." });
 
         user.FullName = request.FullName.Trim();
         user.Email = email;

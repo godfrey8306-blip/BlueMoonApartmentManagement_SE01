@@ -3,15 +3,16 @@ using BlueMoon.API;
 using BlueMoon.API.Data;
 using BlueMoon.API.Infrastructure;
 using BlueMoon.API.Services;
+using BlueMoon.API.Services.Events;
+using BlueMoon.API.Services.Fees;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+    options.ModelMetadataDetailsProviders.Add(new VietnameseValidationMessages()));
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -33,6 +34,31 @@ var jwtOptions = builder.Configuration.GetSection("Jwt").Get<JwtOptions>()
 builder.Services.AddSingleton<PasswordHasher>();
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<FeeCategoryService>();
+builder.Services.AddScoped<FeeCollectionService>();
+builder.Services.AddScoped<FeeChargeService>();
+builder.Services.AddScoped<PaymentService>();
+builder.Services.AddScoped<VehicleService>();
+builder.Services.AddScoped<DonationService>();
+
+// Strategy: các cách tính phí
+builder.Services.AddSingleton<IFeeCalculator, FixedFeeCalculator>();
+builder.Services.AddSingleton<IFeeCalculator, AreaFeeCalculator>();
+builder.Services.AddSingleton<IFeeCalculator, ResidentFeeCalculator>();
+builder.Services.AddSingleton<IFeeCalculator, MotorbikeFeeCalculator>();
+builder.Services.AddSingleton<IFeeCalculator, CarFeeCalculator>();
+builder.Services.AddSingleton<FeeCalculatorSelector>();
+
+// Observer: ai nghe sự kiện nào
+builder.Services.AddScoped<DomainEventPublisher>();
+builder.Services.AddScoped<IDomainEventHandler<PaymentRecorded>, PaymentReceiptForResident>();
+builder.Services.AddScoped<IDomainEventHandler<PaymentRecorded>, PaymentAlertForStaff>();
+builder.Services.AddScoped<IDomainEventHandler<ChargesGenerated>, ChargesGeneratedAlert>();
+builder.Services.AddScoped<IDomainEventHandler<FeePriceChanged>, FeePriceChangedAlert>();
+builder.Services.AddScoped<IDomainEventHandler<DonationReceived>, DonationThanksForResident>();
+
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddProblemDetails();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -63,6 +89,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseExceptionHandler();
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
@@ -89,7 +116,7 @@ using (var scope = app.Services.CreateScope())
     {
         var hasher = scope.ServiceProvider.GetRequiredService<PasswordHasher>();
         var residentsArg = Array.IndexOf(args, "--residents");
-        var target = residentsArg >= 0 && residentsArg + 1 < args.Length && int.TryParse(args[residentsArg + 1], out var n) ? n : 260;
+        var target = residentsArg >= 0 && residentsArg + 1 < args.Length && int.TryParse(args[residentsArg + 1], out var n) ? n : 120;
         await DevDataSeeder.RunAsync(db, hasher, reset: args.Contains("--reset"), targetResidents: target);
         if (args.Contains("--exit"))
             return;

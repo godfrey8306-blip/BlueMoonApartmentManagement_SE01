@@ -18,10 +18,12 @@ namespace BlueMoon.API.Controllers;
 public sealed class PortalController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly PaymentService _payments;
 
-    public PortalController(AppDbContext context)
+    public PortalController(AppDbContext context, PaymentService payments)
     {
         _context = context;
+        _payments = payments;
     }
 
     [HttpGet("summary")]
@@ -130,7 +132,7 @@ public sealed class PortalController : ControllerBase
         if (year.HasValue)
             query = query.Where(c => c.FeeCollection!.Year == year.Value);
 
-        var result = FeeChargesController.Project(query)
+        var result = FeeChargeService.Project(query)
             .OrderByDescending(c => c.FeeCollectionYear)
             .ThenByDescending(c => c.FeeCollectionMonth)
             .ThenBy(c => c.FeeCategoryName);
@@ -144,8 +146,7 @@ public sealed class PortalController : ControllerBase
         if (scope is null)
             return Forbid();
 
-        var result = PaymentsController
-            .ProjectPayments(_context, _context.Payments.AsNoTracking().Where(p => p.ApartmentId == scope.ApartmentId))
+        var result = _payments.Project(_context.Payments.AsNoTracking().Where(p => p.ApartmentId == scope.ApartmentId))
             .OrderByDescending(p => p.PaymentDate)
             .ThenByDescending(p => p.Id);
         return Ok(await result.ToPagedListAsync(Response, paging));

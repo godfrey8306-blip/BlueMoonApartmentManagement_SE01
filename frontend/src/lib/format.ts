@@ -54,12 +54,6 @@ export function todayInput(): string {
   return localKey(new Date())
 }
 
-/** Ngày (YYYY-MM-DD) theo giờ địa phương của một mốc thời gian có giờ (VD: PaymentDate). */
-export function localDateOf(iso: string): string {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : localKey(d)
-}
-
 // ── Nhãn hiển thị ────────────────────────────────────────────
 export const ROLE_LABELS: Record<string, string> = {
   Admin: 'Ban quản trị',
@@ -115,7 +109,15 @@ export const CALCULATION_METHODS: Record<string, string> = {
   Fixed: 'Cố định / căn hộ',
   PerArea: 'Theo diện tích (m²)',
   PerResident: 'Theo nhân khẩu',
+  PerMotorbike: 'Theo số xe máy đang gửi',
+  PerCar: 'Theo số ô tô đang gửi',
+  ProviderBill: 'Thu hộ theo hóa đơn',
   Voluntary: 'Tự nguyện',
+}
+
+export const VEHICLE_TYPES: Record<string, string> = {
+  Motorbike: 'Xe máy',
+  Car: 'Ô tô',
 }
 
 export function label(map: Record<string, string>, value: string | null | undefined): string {
