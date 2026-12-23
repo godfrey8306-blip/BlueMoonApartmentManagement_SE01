@@ -7,8 +7,8 @@ Chỉ ghi các lỗi thật nhóm tìm thấy trong code v1.0 (`59f1994`).
 | BUG-01 | L3 | Nhiều người cùng thu một khoản thì thu vượt nợ | Đã sửa | `9930aa3` |
 | BUG-02 | L2 | Đổi hạn nộp đợt thu có thể chỉ lưu một nửa | Đã sửa | `9930aa3` |
 | BUG-03 | L2 | Khoản của đợt đã hủy vẫn nằm trong danh sách nợ | Đã sửa | `2cdf583` |
-| BUG-04 | L3 | Nhiều người thao tác cùng lúc tạo được đợt thu, hộ, chủ hộ trùng | Đã sửa | commit "enforce one …" |
-| BUG-05 | L1 | Bấm thông báo nhắc nợ của nhân viên không lọc khoản quá hạn | Đã sửa | cùng commit BUG-04 |
+| BUG-04 | L3 | Nhiều người thao tác cùng lúc tạo được đợt thu, hộ, chủ hộ trùng | Đã sửa | `e2b8d00` |
+| BUG-05 | L1 | Bấm thông báo nhắc nợ của nhân viên không lọc khoản quá hạn | Đã sửa | `e2b8d00` |
 
 Mức độ do nhóm tự đánh giá.
 
