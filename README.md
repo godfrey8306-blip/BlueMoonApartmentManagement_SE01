@@ -66,7 +66,7 @@ Lệnh thứ hai tự tạo database `bluemoon_db`, không cần tạo tay. Lệ
 
 ### Bước 5 – Chạy ứng dụng
 
-Cần **hai cửa sổ dòng lệnh**, cùng mở tại thư mục gốc của repo và để chạy song song.
+Cần **hai cửa sổ terminal**, cùng mở tại thư mục gốc của repo và để chạy song song.
 
 Cửa sổ 1, backend:
 
@@ -90,7 +90,7 @@ Mở **<http://localhost:5173>** và đăng nhập bằng tài khoản ở mục
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| `dotnet ef` không được nhận ra | Đóng và mở lại cửa sổ dòng lệnh sau khi cài `dotnet-ef` |
+| `dotnet ef` không được nhận ra | Đóng và mở lại cửa sổ terminal sau khi cài `dotnet-ef` |
 | `password authentication failed for user "postgres"` | Sai mật khẩu: chạy lại lệnh đầu tiên ở bước 3 |
 | `Failed to connect to 127.0.0.1:5432` | PostgreSQL chưa chạy, hoặc dùng cổng khác: mở dịch vụ, hoặc sửa `Port` ở bước 3 |
 | `Jwt:Secret must be at least 32 characters long` | Chưa chạy lệnh thứ hai ở bước 3, hoặc chuỗi quá ngắn |
