@@ -25,7 +25,7 @@ public sealed class FeeCategoryService(AppDbContext context, NotificationService
 
     public async Task<FeeCategoryResponseDto> GetAsync(int id) =>
         await Project(context.FeeCategories.AsNoTracking().Where(f => f.Id == id)).FirstOrDefaultAsync()
-        ?? throw BusinessException.NotFound("Fee category not found.");
+        ?? throw BusinessException.NotFound("Không tìm thấy khoản thu.");
 
     public async Task<FeeCategoryResponseDto> CreateAsync(FeeCategoryCreateDto dto, Actor actor)
     {
@@ -95,7 +95,7 @@ public sealed class FeeCategoryService(AppDbContext context, NotificationService
     {
         var category = await FindAsync(id);
         if (await context.FeeCharges.AnyAsync(f => f.FeeCategoryId == id))
-            throw BusinessException.Conflict("Cannot delete a fee category referenced by fee charges.");
+            throw BusinessException.Conflict("Không thể xóa khoản thu đã được dùng trong khoản phải thu.");
         if (await context.DonationCampaigns.AnyAsync(c => c.FeeCategoryId == id))
             throw BusinessException.Conflict("Không thể xóa quỹ đã có đợt quyên góp.");
         context.FeeCategories.Remove(category);
@@ -105,13 +105,13 @@ public sealed class FeeCategoryService(AppDbContext context, NotificationService
 
     private async Task<FeeCategory> FindAsync(int id) =>
         await context.FeeCategories.FirstOrDefaultAsync(f => f.Id == id)
-        ?? throw BusinessException.NotFound("Fee category not found.");
+        ?? throw BusinessException.NotFound("Không tìm thấy khoản thu.");
 
     private async Task ApplyAsync(FeeCategory category, FeeCategoryCreateDto dto)
     {
         var name = dto.Name.Trim();
         if (await context.FeeCategories.AnyAsync(f => f.Id != category.Id && f.Name.ToLower() == name.ToLower()))
-            throw BusinessException.Conflict("Fee category name already exists.");
+            throw BusinessException.Conflict("Tên khoản thu đã tồn tại.");
         var code = dto.Code.Trim().ToUpperInvariant();
         if (await context.FeeCategories.AnyAsync(f => f.Id != category.Id && f.Code == code))
             throw BusinessException.Conflict($"Mã khoản thu {code} đã tồn tại.");

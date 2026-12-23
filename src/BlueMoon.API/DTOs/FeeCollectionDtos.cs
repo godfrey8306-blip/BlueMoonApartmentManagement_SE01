@@ -32,7 +32,7 @@ public sealed class FeeCollectionUpdateDto
 
     [Required]
     [RegularExpression("^(Open|Closed|Cancelled)$",
-        ErrorMessage = "Status must be Open, Closed, or Cancelled.")]
+        ErrorMessage = "Trạng thái phải là Open, Closed hoặc Cancelled.")]
     public string Status { get; set; } = "Open";
 
     /// <summary>Đổi hạn nộp; các khoản phải thu đang dùng hạn cũ của đợt sẽ được cập nhật theo.</summary>
@@ -43,7 +43,7 @@ public sealed class FeeCollectionStatusDto
 {
     [Required]
     [RegularExpression("^(Open|Closed|Cancelled)$",
-        ErrorMessage = "Status must be Open, Closed, or Cancelled.")]
+        ErrorMessage = "Trạng thái phải là Open, Closed hoặc Cancelled.")]
     public string Status { get; set; } = string.Empty;
 }
 

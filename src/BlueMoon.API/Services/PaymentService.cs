@@ -60,7 +60,7 @@ public sealed class PaymentService(AppDbContext context, FeeChargeService charge
     public async Task<List<PaymentDetailHistoryDto>> HistoryOfChargeAsync(int feeChargeId)
     {
         if (!await context.FeeCharges.AnyAsync(c => c.Id == feeChargeId))
-            throw BusinessException.NotFound("Fee charge not found.");
+            throw BusinessException.NotFound("Không tìm thấy khoản phải thu.");
 
         return await context.PaymentDetails.AsNoTracking()
             .Where(d => d.FeeChargeId == feeChargeId)
@@ -108,28 +108,28 @@ public sealed class PaymentService(AppDbContext context, FeeChargeService charge
 
         var receiptNumber = dto.ReceiptNumber.Trim();
         if (await context.Payments.AnyAsync(p => p.ReceiptNumber == receiptNumber))
-            throw BusinessException.Conflict("Receipt number already exists.");
+            throw BusinessException.Conflict("Mã phiếu thu đã tồn tại.");
 
         var apartment = await context.Apartments.FirstOrDefaultAsync(a => a.Id == dto.ApartmentId)
-            ?? throw BusinessException.NotFound("Apartment not found.");
+            ?? throw BusinessException.NotFound("Không tìm thấy căn hộ.");
 
         if (dto.ResidentId.HasValue && !await context.Residents.AnyAsync(r =>
                 r.Id == dto.ResidentId && r.Household!.ApartmentId == dto.ApartmentId))
-            throw BusinessException.Invalid("Resident does not belong to the selected apartment.");
+            throw BusinessException.Invalid("Người nộp không thuộc căn hộ đã chọn.");
 
         var amounts = new Dictionary<int, decimal>();
         foreach (var detail in dto.Details)
         {
             if (!amounts.TryAdd(detail.FeeChargeId, Money.Round(detail.Amount)))
-                throw BusinessException.Invalid("A fee charge may appear only once in a payment.");
+                throw BusinessException.Invalid("Mỗi khoản phải thu chỉ được xuất hiện một lần trong phiếu thu.");
         }
 
         await using var transaction = await context.Database.BeginTransactionAsync();
         var locked = await charges.LockAsync(amounts.Keys);
         if (locked.Count != amounts.Count)
-            throw BusinessException.NotFound("One or more fee charges were not found.");
+            throw BusinessException.NotFound("Không tìm thấy một hoặc nhiều khoản phải thu.");
         if (locked.Any(c => c.ApartmentId != dto.ApartmentId))
-            throw BusinessException.Invalid("All fee charges must belong to the selected apartment.");
+            throw BusinessException.Invalid("Tất cả khoản phải thu phải thuộc căn hộ đã chọn.");
         if (locked.Any(c => c.FeeCollection!.Status == "Cancelled"))
             throw BusinessException.Conflict("Không thể thu tiền cho khoản thuộc đợt thu đã hủy.");
 

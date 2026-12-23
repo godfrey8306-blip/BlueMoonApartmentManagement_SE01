@@ -4,7 +4,7 @@
 
 | Mức | Cách làm | Trạng thái |
 |---|---|---|
-| Tích hợp API | xUnit gọi API qua HTTP, chạy trên PostgreSQL thật | 46/46 lượt đạt, [kết quả](evidence/test-results-v2.0.txt) |
+| Tích hợp API | xUnit gọi API qua HTTP, chạy trên PostgreSQL thật | 48/48 lượt đạt, [kết quả](evidence/test-results-v2.0.txt) |
 | Hệ thống | Đi hết luồng nghiệp vụ trên trình duyệt với ba vai trò (mục 4) | Đạt, chạy ngày 23/12/2026 |
 | Migration | Nâng cấp bản sao có dữ liệu v1.0, lùi lại, nâng cấp lần nữa (mục 5) | Đạt, chạy ngày 23/12/2026 |
 
@@ -57,6 +57,8 @@ Code ở `tests/BlueMoon.API.Tests`.
 | TC-UNI-01 | 8 yêu cầu cùng tạo đợt thu một tháng | Một thành công, còn lại 409 |
 | TC-UNI-02 | 8 yêu cầu cùng thêm hộ vào một căn | Một thành công, còn lại 409 |
 | TC-UNI-03 | 8 yêu cầu cùng thêm chủ hộ | Một thành công, còn lại 409 |
+| TC-ERR-01 | Đăng nhập với tên trống, mật khẩu quá ngắn | 400, thông báo tiếng Việt cho từng trường |
+| TC-ERR-02 | Xem nhân khẩu không tồn tại | 404, thông báo tiếng Việt |
 | TC-SEED-01 | Tạo dữ liệu mẫu trên database trống | Số đã thu khớp phiếu thu; ba căn demo đúng tình huống |
 
 ## 4. Kiểm tra hệ thống trên trình duyệt

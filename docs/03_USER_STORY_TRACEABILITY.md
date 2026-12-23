@@ -77,7 +77,7 @@ Mã test xem ở `reports/TEST_PLAN_AND_CASES.md`. "—" nghĩa là chưa có te
 | 001 | Hộ gia đình | `HouseholdsController` | TC-UNI-02 |
 | 002 | Nhân khẩu | `ResidentsController` | TC-UNI-03 |
 | 003, 004 | Tạm trú, tạm vắng, chuyển đến, chuyển đi | `ResidentHistoriesController` | — |
-| 005 | Tra cứu cư dân | `ResidentsController`, `SearchStatisticsController` | — |
+| 005 | Tra cứu cư dân | `ResidentsController`, `SearchController` | — |
 | 006, 007 | Phí dịch vụ, phí quản lý | `FeeCategoryService`, `FeePrice` | TC-FEE-01, 04, 06 |
 | 008 | Đóng góp tự nguyện | `DonationService` | TC-DON-01…03 |
 | 009 | Tạo khoản thu | `FeeCategoryService` | TC-FEE-05, 06 |
@@ -86,9 +86,9 @@ Mã test xem ở `reports/TEST_PLAN_AND_CASES.md`. "—" nghĩa là chưa có te
 | 012 | Thông báo thu phí | `FeeCollectionService`, `FeeNoticeQueries` | — |
 | 013 | Ghi nhận thanh toán | `PaymentService`, `FeeCharge` | TC-PAY-01…05 |
 | 014 | Công nợ | `FeeChargeService` | TC-PAY-02, TC-FEE-08 |
-| 015 | Đối chiếu thu phí | `SearchStatisticsController` | — |
-| 016, 017 | Tra cứu hóa đơn, lịch sử nộp | `PaymentService`, `SearchStatisticsController` | — |
-| 018, 019, 020 | Thống kê, báo cáo công nợ, doanh thu | `SearchStatisticsController` | — |
+| 015 | Đối chiếu thu phí | `StatisticsController` | — |
+| 016, 017 | Tra cứu hóa đơn, lịch sử nộp | `PaymentService`, `SearchController` | — |
+| 018, 019, 020 | Thống kê, báo cáo công nợ, doanh thu | `StatisticsController` | — |
 | 021 | Báo cáo cư dân | `ResidentsController`, xuất CSV ở `/residents` | — |
 | 022, 023, 024 | Đăng nhập, đổi mật khẩu, hồ sơ | `AuthController` | — |
 | 025 | Đăng xuất | `AuthContext.tsx` (xóa token ở trình duyệt) | — |

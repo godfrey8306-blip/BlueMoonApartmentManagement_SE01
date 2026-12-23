@@ -28,13 +28,13 @@ public sealed class FeeCollectionService(AppDbContext context, NotificationServi
 
     public async Task<FeeCollectionResponseDto> GetAsync(int id) =>
         await Project(context.FeeCollections.AsNoTracking().Where(c => c.Id == id)).FirstOrDefaultAsync()
-        ?? throw BusinessException.NotFound("Fee collection not found.");
+        ?? throw BusinessException.NotFound("Không tìm thấy đợt thu.");
 
     public async Task<FeeCollectionResponseDto> CreateAsync(FeeCollectionCreateDto dto, Actor actor)
     {
         await EnsureActiveStaffAsync(actor);
         if (await HasDuplicatePeriod(dto.Month, dto.Year))
-            throw BusinessException.Conflict("A fee collection already exists for this month and year.");
+            throw BusinessException.Conflict("Đã tồn tại đợt thu cho tháng/năm này.");
 
         var collection = new FeeCollection
         {
@@ -64,10 +64,10 @@ public sealed class FeeCollectionService(AppDbContext context, NotificationServi
         var collection = await LockAsync(id);
 
         if (await HasDuplicatePeriod(dto.Month, dto.Year, id))
-            throw BusinessException.Conflict("A fee collection already exists for this month and year.");
+            throw BusinessException.Conflict("Đã tồn tại đợt thu cho tháng/năm này.");
         if ((collection.Month != dto.Month || collection.Year != dto.Year) &&
             await context.FeeCharges.AnyAsync(c => c.FeeCollectionId == id))
-            throw BusinessException.Conflict("The period cannot be changed after fee charges have been created.");
+            throw BusinessException.Conflict("Không thể đổi tháng/năm khi đợt thu đã có khoản phải thu.");
 
         if (dto.DueDate.HasValue && VnClock.AsDate(dto.DueDate.Value) is var newDue && newDue != collection.DueDate)
         {
@@ -104,7 +104,7 @@ public sealed class FeeCollectionService(AppDbContext context, NotificationServi
         await using var transaction = await context.Database.BeginTransactionAsync();
         var collection = await LockAsync(id);
         if (await context.FeeCharges.AnyAsync(c => c.FeeCollectionId == id))
-            throw BusinessException.Conflict("Cannot delete a fee collection referenced by fee charges.");
+            throw BusinessException.Conflict("Không thể xóa đợt thu đang có khoản phải thu.");
         if (await context.FeeNotices.AnyAsync(n => n.FeeCollectionId == id))
             throw BusinessException.Conflict("Không thể xóa đợt thu đã phát hành giấy báo phí.");
 
@@ -122,7 +122,7 @@ public sealed class FeeCollectionService(AppDbContext context, NotificationServi
         await EnsureActiveStaffAsync(actor);
         var collection = await context.FeeCollections.FirstOrDefaultAsync(c => c.Id == id);
         if (collection is null)
-            throw BusinessException.NotFound("Fee collection not found.");
+            throw BusinessException.NotFound("Không tìm thấy đợt thu.");
         if (collection.Status == "Cancelled")
             throw BusinessException.Conflict("Đợt thu đã hủy, không thể phát hành giấy báo.");
 
@@ -196,14 +196,14 @@ public sealed class FeeCollectionService(AppDbContext context, NotificationServi
     public async Task<List<FeeNoticeDto>> NoticesAsync(int id, string? type, string? building, string? q)
     {
         if (!await context.FeeCollections.AnyAsync(c => c.Id == id))
-            throw BusinessException.NotFound("Fee collection not found.");
+            throw BusinessException.NotFound("Không tìm thấy đợt thu.");
         return await FeeNoticeQueries.Load(context, n => n.FeeCollectionId == id, type, building, q);
     }
 
     private async Task<FeeCollection> LockAsync(int id) =>
         (await context.FeeCollections
             .FromSql($"""SELECT * FROM "FeeCollections" WHERE "Id" = {id} FOR UPDATE""")
-            .ToListAsync()).SingleOrDefault() ?? throw BusinessException.NotFound("Fee collection not found.");
+            .ToListAsync()).SingleOrDefault() ?? throw BusinessException.NotFound("Không tìm thấy đợt thu.");
 
     private async Task ChangeStatusAsync(FeeCollection collection, string newStatus, Actor actor)
     {
@@ -219,7 +219,7 @@ public sealed class FeeCollectionService(AppDbContext context, NotificationServi
     private async Task EnsureActiveStaffAsync(Actor actor)
     {
         if (!await context.Users.AnyAsync(u => u.Id == actor.Id && u.IsActive && (u.Role == Roles.Admin || u.Role == Roles.Accountant)))
-            throw BusinessException.Unauthorized("Authenticated active staff user is required.");
+            throw BusinessException.Unauthorized("Cần đăng nhập bằng tài khoản nhân viên đang hoạt động.");
     }
 
     private async Task NotifyStatusChange(FeeCollection collection, string oldStatus, Actor actor)

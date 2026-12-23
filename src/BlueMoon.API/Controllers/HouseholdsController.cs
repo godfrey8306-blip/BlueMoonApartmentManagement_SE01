@@ -82,7 +82,7 @@ public sealed class HouseholdsController : ControllerBase
     public async Task<ActionResult<HouseholdResponseDto>> GetById(int id)
     {
         var household = await Project(_context.Households.AsNoTracking().Where(h => h.Id == id)).FirstOrDefaultAsync();
-        return household is null ? NotFound() : Ok(household);
+        return household is null ? NotFound(new { message = "Không tìm thấy hộ gia đình." }) : Ok(household);
     }
 
     [Authorize(Roles = Roles.Admin)]
@@ -92,10 +92,10 @@ public sealed class HouseholdsController : ControllerBase
         var householdCode = dto.HouseholdCode.Trim();
 
         if (!await _context.Apartments.AnyAsync(a => a.Id == dto.ApartmentId))
-            return NotFound(new { message = "Apartment not found." });
+            return NotFound(new { message = "Không tìm thấy căn hộ." });
 
         if (await _context.Households.AnyAsync(h => h.HouseholdCode == householdCode))
-            return Conflict(new { message = "Household code already exists." });
+            return Conflict(new { message = "Mã hộ gia đình đã tồn tại." });
 
         if (await _context.Households.AnyAsync(h => h.ApartmentId == dto.ApartmentId && h.IsActive))
             return Conflict(new { message = "Căn hộ này đang có hộ gia đình khác sinh sống." });
@@ -121,14 +121,14 @@ public sealed class HouseholdsController : ControllerBase
     {
         var household = await _context.Households.FirstOrDefaultAsync(h => h.Id == id);
         if (household is null)
-            return NotFound();
+            return NotFound(new { message = "Không tìm thấy hộ gia đình." });
 
         if (!await _context.Apartments.AnyAsync(a => a.Id == dto.ApartmentId))
-            return NotFound(new { message = "Apartment not found." });
+            return NotFound(new { message = "Không tìm thấy căn hộ." });
 
         var householdCode = dto.HouseholdCode.Trim();
         if (await _context.Households.AnyAsync(h => h.HouseholdCode == householdCode && h.Id != id))
-            return Conflict(new { message = "Household code already exists." });
+            return Conflict(new { message = "Mã hộ gia đình đã tồn tại." });
 
         if (dto.IsActive && await _context.Households.AnyAsync(h =>
                 h.ApartmentId == dto.ApartmentId && h.IsActive && h.Id != id))
@@ -155,10 +155,10 @@ public sealed class HouseholdsController : ControllerBase
     {
         var household = await _context.Households.FirstOrDefaultAsync(h => h.Id == id);
         if (household is null)
-            return NotFound();
+            return NotFound(new { message = "Không tìm thấy hộ gia đình." });
 
         if (await _context.Residents.AnyAsync(r => r.HouseholdId == id))
-            return Conflict(new { message = "Cannot delete a household that has residents." });
+            return Conflict(new { message = "Không thể xóa hộ gia đình đang có nhân khẩu." });
         if (await _context.Users.AnyAsync(u => u.HouseholdId == id))
             return Conflict(new { message = "Không thể xóa hộ đã được cấp tài khoản cư dân." });
 
@@ -170,7 +170,7 @@ public sealed class HouseholdsController : ControllerBase
         }
         catch (DbUpdateException)
         {
-            return Conflict(new { message = "Cannot delete the household because related data exists." });
+            return Conflict(new { message = "Không thể xóa hộ gia đình vì còn dữ liệu liên quan." });
         }
 
         return NoContent();
@@ -186,7 +186,7 @@ public sealed class HouseholdsController : ControllerBase
             .Include(h => h.Residents)
             .FirstOrDefaultAsync(h => h.Id == id);
         if (household is null)
-            return NotFound();
+            return NotFound(new { message = "Không tìm thấy hộ gia đình." });
         if (!household.IsActive)
             return Conflict(new { message = "Hộ gia đình đã ngừng hoạt động." });
         if (await _context.Users.AnyAsync(u => u.HouseholdId == id))

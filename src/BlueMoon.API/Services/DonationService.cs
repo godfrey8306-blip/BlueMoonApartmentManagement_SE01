@@ -77,7 +77,7 @@ public sealed class DonationService(AppDbContext context, DomainEventPublisher e
         if (day < campaign.StartDate || day > campaign.EndDate)
             throw BusinessException.Invalid($"Ngày đóng góp phải trong khoảng {campaign.StartDate:dd/MM/yyyy} – {campaign.EndDate:dd/MM/yyyy}.");
         if (!await context.Apartments.AnyAsync(a => a.Id == dto.ApartmentId))
-            throw BusinessException.NotFound("Apartment not found.");
+            throw BusinessException.NotFound("Không tìm thấy căn hộ.");
 
         var donation = new Donation
         {
@@ -109,7 +109,7 @@ public sealed class DonationService(AppDbContext context, DomainEventPublisher e
         campaign.EndDate = VnClock.AsDate(dto.EndDate!.Value);
         campaign.IsClosed = dto.IsClosed;
         if (campaign.EndDate < campaign.StartDate)
-            throw BusinessException.Invalid("EndDate cannot be earlier than StartDate.");
+            throw BusinessException.Invalid("Ngày kết thúc không được trước ngày bắt đầu.");
     }
 
     private static IQueryable<DonationCampaignDto> Project(IQueryable<DonationCampaign> query) =>

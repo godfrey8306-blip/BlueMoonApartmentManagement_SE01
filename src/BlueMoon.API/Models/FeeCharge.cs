@@ -38,7 +38,7 @@ public class FeeCharge
     public void ReceivePayment(decimal amount)
     {
         if (amount > Money.Round(Amount - PaidAmount))
-            throw BusinessException.Conflict($"Payment amount for fee charge {Id} exceeds its outstanding amount.");
+            throw BusinessException.Conflict($"Số tiền thanh toán vượt quá số tiền còn nợ của khoản phải thu {Id}.");
         PaidAmount = Money.Round(PaidAmount + amount);
         RefreshStatus();
     }
@@ -47,7 +47,7 @@ public class FeeCharge
     {
         var amount = Money.Round(quantity * UnitPrice);
         if (amount < PaidAmount)
-            throw BusinessException.Conflict("Total amount cannot be less than the amount already paid.");
+            throw BusinessException.Conflict("Tổng tiền không được nhỏ hơn số tiền đã thu.");
         Quantity = quantity;
         Amount = amount;
         RefreshStatus();

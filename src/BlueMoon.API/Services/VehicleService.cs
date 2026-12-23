@@ -72,7 +72,7 @@ public sealed class VehicleService(AppDbContext context)
         if (end < start)
             throw BusinessException.Invalid("Ngày ngừng gửi không được trước ngày bắt đầu.");
         if (!await context.Apartments.AnyAsync(a => a.Id == dto.ApartmentId))
-            throw BusinessException.NotFound("Apartment not found.");
+            throw BusinessException.NotFound("Không tìm thấy căn hộ.");
         if (dto.ResidentId.HasValue && !await context.Residents.AnyAsync(r =>
                 r.Id == dto.ResidentId && r.Household!.ApartmentId == dto.ApartmentId))
             throw BusinessException.Invalid("Chủ xe không thuộc căn hộ đã chọn.");

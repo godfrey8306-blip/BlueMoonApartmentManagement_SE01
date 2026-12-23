@@ -139,7 +139,7 @@ public sealed class FeeChargeFilter
     public int? ApartmentId { get; set; }
     public int? FeeCategoryId { get; set; }
 
-    [RegularExpression("^(Unpaid|PartiallyPaid|Paid)$", ErrorMessage = "Status must be Unpaid, PartiallyPaid, or Paid.")]
+    [RegularExpression("^(Unpaid|PartiallyPaid|Paid)$", ErrorMessage = "Trạng thái phải là Unpaid, PartiallyPaid hoặc Paid.")]
     public string? Status { get; set; }
     public string? Building { get; set; }
 

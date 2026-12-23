@@ -73,7 +73,7 @@ public sealed class FeeChargeService(
     public async Task<FeeChargeDebtSummaryDto> DebtOfApartmentAsync(int apartmentId, int? feeCollectionId, string? status)
     {
         var apartmentCode = await context.Apartments.Where(a => a.Id == apartmentId).Select(a => a.ApartmentCode).FirstOrDefaultAsync()
-            ?? throw BusinessException.NotFound("Apartment not found.");
+            ?? throw BusinessException.NotFound("Không tìm thấy căn hộ.");
         var charges = await Project(Search(new FeeChargeFilter { ApartmentId = apartmentId, FeeCollectionId = feeCollectionId, Status = status }))
             .OrderBy(c => c.DueDate).ThenBy(c => c.Id)
             .ToListAsync();
@@ -120,10 +120,10 @@ public sealed class FeeChargeService(
         // Khoản thu hộ không có đơn giá để nhân; dùng selector để báo đúng hướng dẫn
         calculators.For(category);
         if (!await context.Apartments.AnyAsync(a => a.Id == dto.ApartmentId))
-            throw BusinessException.NotFound("Apartment not found.");
+            throw BusinessException.NotFound("Không tìm thấy căn hộ.");
         if (await context.FeeCharges.AnyAsync(c => c.FeeCollectionId == collection.Id &&
                 c.ApartmentId == dto.ApartmentId && c.FeeCategoryId == category.Id))
-            throw BusinessException.Conflict("A fee charge already exists for this apartment, collection, and category.");
+            throw BusinessException.Conflict("Căn hộ đã có khoản phải thu này trong đợt thu.");
 
         var charge = FeeCharge.Create(collection.Id, dto.ApartmentId, category.Id, dto.Quantity,
             await categories.PriceForPeriodAsync(category, collection.Month, collection.Year), DueDateOf(dto.DueDate, collection));
@@ -372,7 +372,7 @@ public sealed class FeeChargeService(
         await using var transaction = await context.Database.BeginTransactionAsync();
         var charge = await LockOneAsync(id);
         if (charge.PaidAmount > 0m || await context.PaymentDetails.AnyAsync(d => d.FeeChargeId == id))
-            throw BusinessException.Conflict("Cannot delete a fee charge with payment history.");
+            throw BusinessException.Conflict("Không thể xóa khoản phải thu đã có thanh toán.");
         context.FeeCharges.Remove(charge);
         await context.SaveChangesAsync();
         await transaction.CommitAsync();
@@ -386,14 +386,14 @@ public sealed class FeeChargeService(
     {
         var collection = (await context.FeeCollections
             .FromSql($"""SELECT * FROM "FeeCollections" WHERE "Id" = {collectionId} FOR SHARE""")
-            .ToListAsync()).SingleOrDefault() ?? throw BusinessException.NotFound("Fee collection not found.");
+            .ToListAsync()).SingleOrDefault() ?? throw BusinessException.NotFound("Không tìm thấy đợt thu.");
         if (collection.Status != "Open")
-            throw BusinessException.Conflict("Fee charges can only be created in an open fee collection.");
+            throw BusinessException.Conflict("Chỉ tạo được khoản phải thu cho đợt thu đang mở (Open).");
 
         var category = await context.FeeCategories.FirstOrDefaultAsync(c => c.Id == categoryId)
-            ?? throw BusinessException.NotFound("Fee category not found.");
+            ?? throw BusinessException.NotFound("Không tìm thấy khoản thu.");
         if (!category.IsActive)
-            throw BusinessException.Conflict("The fee category is inactive.");
+            throw BusinessException.Conflict("Khoản thu đã ngừng áp dụng.");
         if (!category.IsMandatory)
             throw BusinessException.Conflict("Khoản tự nguyện không phải công nợ. Hãy ghi nhận trong trang Đóng góp.");
         return (collection, category);

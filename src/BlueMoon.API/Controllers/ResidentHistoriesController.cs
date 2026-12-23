@@ -87,7 +87,7 @@ public sealed class ResidentHistoriesController : ControllerBase
     public async Task<ActionResult<IEnumerable<ResidentHistoryResponseDto>>> GetByResident(int residentId)
     {
         if (!await _context.Residents.AnyAsync(r => r.Id == residentId))
-            return NotFound(new { message = "Resident not found." });
+            return NotFound(new { message = "Không tìm thấy nhân khẩu." });
 
         return Ok(await Project(_context.ResidenceHistories.AsNoTracking().Where(h => h.ResidentId == residentId))
             .OrderByDescending(h => h.StartDate)
@@ -100,11 +100,11 @@ public sealed class ResidentHistoriesController : ControllerBase
     {
         var creatorId = User.GetUserId();
         if (!creatorId.HasValue)
-            return Unauthorized(new { message = "Authenticated user id is missing from the token." });
+            return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại." });
 
         var resident = await _context.Residents.FirstOrDefaultAsync(r => r.Id == dto.ResidentId);
         if (resident is null)
-            return NotFound(new { message = "Resident not found." });
+            return NotFound(new { message = "Không tìm thấy nhân khẩu." });
 
         if (dto.HistoryType == "MoveIn" && resident.Status == "Active")
             return Conflict(new { message = "Nhân khẩu đang thường trú, không thể ghi nhận chuyển đến." });
@@ -141,7 +141,7 @@ public sealed class ResidentHistoriesController : ControllerBase
         }
         catch (DbUpdateException)
         {
-            return Conflict(new { message = "The resident history could not be saved." });
+            return Conflict(new { message = "Không thể lưu biến động cư trú." });
         }
 
         var response = await Project(_context.ResidenceHistories.AsNoTracking().Where(h => h.Id == history.Id)).FirstAsync();

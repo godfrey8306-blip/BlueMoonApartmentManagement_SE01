@@ -15,8 +15,8 @@ public static class UniqueRules
     {
         [ActiveHousehold] = "Căn hộ này đang có hộ gia đình khác sinh sống.",
         [HouseholdHead] = "Hộ gia đình này đã có chủ hộ. Bỏ chọn chủ hộ cũ trước.",
-        [CollectionPeriod] = "A fee collection already exists for this month and year.",
-        ["IX_Households_HouseholdCode"] = "Household code already exists.",
-        ["IX_Residents_IdentityNumber"] = "Identity number already exists."
+        [CollectionPeriod] = "Đã tồn tại đợt thu cho tháng/năm này.",
+        ["IX_Households_HouseholdCode"] = "Mã hộ gia đình đã tồn tại.",
+        ["IX_Residents_IdentityNumber"] = "Số CCCD/CMND đã tồn tại."
     };
 }
