@@ -19,6 +19,9 @@ public static class VnClock
     /// <summary>Chuẩn hóa một ngày nhập vào (bỏ phần giờ) thành 00:00 UTC.</summary>
     public static DateTime AsDate(DateTime value) => DateTime.SpecifyKind(value.Date, DateTimeKind.Utc);
 
+    public static DateTime StartOfMonth(int year, int month) =>
+        new(year, month, 1, 0, 0, 0, DateTimeKind.Utc);
+
     /// <summary>Ngày cuối cùng của tháng (00:00 UTC).</summary>
     public static DateTime EndOfMonth(int year, int month) =>
         DateTime.SpecifyKind(new DateTime(year, month, DateTime.DaysInMonth(year, month)), DateTimeKind.Utc);

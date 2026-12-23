@@ -125,7 +125,7 @@ public sealed class ApiFixture : IAsyncLifetime
         return (id, month, year);
     }
 
-    public Task<int> NewCategory(decimal price, string method = "Fixed", bool mandatory = true) =>
+    public Task<int> NewCategory(decimal price, string method = "Fixed") =>
         PostId(Accountant, "/api/feecategories", new
         {
             code = $"KT{Next():0000}",
@@ -133,8 +133,22 @@ public sealed class ApiFixture : IAsyncLifetime
             unit = "đơn vị",
             unitPrice = price,
             calculationMethod = method,
-            isMandatory = mandatory
+            effectiveFrom = "2026-01-01",
+            isMandatory = method != "Voluntary"
         });
+
+    public Task<int> NewVehicle(int apartmentId, string type, string plate, string start, string? end = null) =>
+        PostId(Admin, "/api/vehicles", new { apartmentId, vehicleType = type, licensePlate = plate, startDate = start, endDate = end });
+
+    public static async Task<JsonElement> Json(HttpResponseMessage response)
+    {
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.True(response.IsSuccessStatusCode, $"{(int)response.StatusCode}: {text}");
+        return JsonDocument.Parse(text).RootElement;
+    }
+
+    public static async Task<JsonElement> Post(HttpClient client, string url, object body) =>
+        await Json(await client.PostAsJsonAsync(url, body));
 
     public async Task<int> NewCharge(int apartmentId, decimal amount)
     {

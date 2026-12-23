@@ -3,6 +3,8 @@ using BlueMoon.API;
 using BlueMoon.API.Data;
 using BlueMoon.API.Infrastructure;
 using BlueMoon.API.Services;
+using BlueMoon.API.Services.Events;
+using BlueMoon.API.Services.Fees;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -35,6 +37,25 @@ builder.Services.AddScoped<FeeCategoryService>();
 builder.Services.AddScoped<FeeCollectionService>();
 builder.Services.AddScoped<FeeChargeService>();
 builder.Services.AddScoped<PaymentService>();
+builder.Services.AddScoped<VehicleService>();
+builder.Services.AddScoped<DonationService>();
+
+// Strategy: các cách tính phí
+builder.Services.AddSingleton<IFeeCalculator, FixedFeeCalculator>();
+builder.Services.AddSingleton<IFeeCalculator, AreaFeeCalculator>();
+builder.Services.AddSingleton<IFeeCalculator, ResidentFeeCalculator>();
+builder.Services.AddSingleton<IFeeCalculator, MotorbikeFeeCalculator>();
+builder.Services.AddSingleton<IFeeCalculator, CarFeeCalculator>();
+builder.Services.AddSingleton<FeeCalculatorSelector>();
+
+// Observer: ai nghe sự kiện nào
+builder.Services.AddScoped<DomainEventPublisher>();
+builder.Services.AddScoped<IDomainEventHandler<PaymentRecorded>, PaymentReceiptForResident>();
+builder.Services.AddScoped<IDomainEventHandler<PaymentRecorded>, PaymentAlertForStaff>();
+builder.Services.AddScoped<IDomainEventHandler<ChargesGenerated>, ChargesGeneratedAlert>();
+builder.Services.AddScoped<IDomainEventHandler<FeePriceChanged>, FeePriceChangedAlert>();
+builder.Services.AddScoped<IDomainEventHandler<DonationReceived>, DonationThanksForResident>();
+
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

@@ -65,6 +65,89 @@ namespace BlueMoon.API.Migrations
                     b.ToTable("Apartments");
                 });
 
+            modelBuilder.Entity("BlueMoon.API.Models.Donation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("ApartmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CampaignId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("DonatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("ReceivedByUserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApartmentId");
+
+                    b.HasIndex("CampaignId");
+
+                    b.HasIndex("ReceivedByUserId");
+
+                    b.ToTable("Donations", t =>
+                        {
+                            t.HasCheckConstraint("CK_Donations_Amount", "\"Amount\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("BlueMoon.API.Models.DonationCampaign", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FeeCategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FeeCategoryId");
+
+                    b.ToTable("DonationCampaigns", t =>
+                        {
+                            t.HasCheckConstraint("CK_DonationCampaigns_Dates", "\"EndDate\" >= \"StartDate\"");
+                        });
+                });
+
             modelBuilder.Entity("BlueMoon.API.Models.FeeCategory", b =>
                 {
                     b.Property<int>("Id")
@@ -74,6 +157,10 @@ namespace BlueMoon.API.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("CalculationMethod")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Code")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -94,11 +181,10 @@ namespace BlueMoon.API.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<decimal>("UnitPrice")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
-
                     b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
 
                     b.ToTable("FeeCategories");
                 });
@@ -247,6 +333,42 @@ namespace BlueMoon.API.Migrations
                     b.HasIndex("FeeCollectionId", "ApartmentId", "Type");
 
                     b.ToTable("FeeNotices");
+                });
+
+            modelBuilder.Entity("BlueMoon.API.Models.FeePrice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("EffectiveFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FeeCategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("FeeCategoryId", "EffectiveFrom");
+
+                    b.ToTable("FeePrices", t =>
+                        {
+                            t.HasCheckConstraint("CK_FeePrices_UnitPrice", "\"UnitPrice\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("BlueMoon.API.Models.Household", b =>
@@ -597,8 +719,8 @@ namespace BlueMoon.API.Migrations
                     b.Property<int>("ApartmentId")
                         .HasColumnType("integer");
 
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("LicensePlate")
                         .IsRequired()
@@ -606,6 +728,9 @@ namespace BlueMoon.API.Migrations
 
                     b.Property<int?>("ResidentId")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("VehicleType")
                         .IsRequired()
@@ -615,9 +740,52 @@ namespace BlueMoon.API.Migrations
 
                     b.HasIndex("ApartmentId");
 
+                    b.HasIndex("LicensePlate")
+                        .IsUnique()
+                        .HasFilter("\"EndDate\" IS NULL");
+
                     b.HasIndex("ResidentId");
 
-                    b.ToTable("Vehicles");
+                    b.ToTable("Vehicles", t =>
+                        {
+                            t.HasCheckConstraint("CK_Vehicles_Dates", "\"EndDate\" IS NULL OR \"EndDate\" >= \"StartDate\"");
+                        });
+                });
+
+            modelBuilder.Entity("BlueMoon.API.Models.Donation", b =>
+                {
+                    b.HasOne("BlueMoon.API.Models.Apartment", "Apartment")
+                        .WithMany()
+                        .HasForeignKey("ApartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BlueMoon.API.Models.DonationCampaign", "Campaign")
+                        .WithMany("Donations")
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BlueMoon.API.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReceivedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Apartment");
+
+                    b.Navigation("Campaign");
+                });
+
+            modelBuilder.Entity("BlueMoon.API.Models.DonationCampaign", b =>
+                {
+                    b.HasOne("BlueMoon.API.Models.FeeCategory", "FeeCategory")
+                        .WithMany()
+                        .HasForeignKey("FeeCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FeeCategory");
                 });
 
             modelBuilder.Entity("BlueMoon.API.Models.FeeCharge", b =>
@@ -679,6 +847,22 @@ namespace BlueMoon.API.Migrations
                     b.Navigation("Apartment");
 
                     b.Navigation("FeeCollection");
+                });
+
+            modelBuilder.Entity("BlueMoon.API.Models.FeePrice", b =>
+                {
+                    b.HasOne("BlueMoon.API.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("BlueMoon.API.Models.FeeCategory", "FeeCategory")
+                        .WithMany("Prices")
+                        .HasForeignKey("FeeCategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FeeCategory");
                 });
 
             modelBuilder.Entity("BlueMoon.API.Models.Household", b =>
@@ -808,9 +992,16 @@ namespace BlueMoon.API.Migrations
                     b.Navigation("Vehicles");
                 });
 
+            modelBuilder.Entity("BlueMoon.API.Models.DonationCampaign", b =>
+                {
+                    b.Navigation("Donations");
+                });
+
             modelBuilder.Entity("BlueMoon.API.Models.FeeCategory", b =>
                 {
                     b.Navigation("FeeCharges");
+
+                    b.Navigation("Prices");
                 });
 
             modelBuilder.Entity("BlueMoon.API.Models.FeeCharge", b =>

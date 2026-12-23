@@ -2,12 +2,13 @@ using BlueMoon.API.Data;
 using BlueMoon.API.DTOs;
 using BlueMoon.API.Infrastructure;
 using BlueMoon.API.Models;
+using BlueMoon.API.Services.Events;
 using Microsoft.EntityFrameworkCore;
 
 namespace BlueMoon.API.Services;
 
 /// <summary>Ghi nhận và tra cứu thanh toán (PBI-013, PBI-016, PBI-017).</summary>
-public sealed class PaymentService(AppDbContext context, FeeChargeService charges, NotificationService notifications)
+public sealed class PaymentService(AppDbContext context, FeeChargeService charges, DomainEventPublisher events)
 {
     public IQueryable<Payment> Search(PaymentFilter filter)
     {
@@ -150,28 +151,11 @@ public sealed class PaymentService(AppDbContext context, FeeChargeService charge
         }
         context.Payments.Add(payment);
 
-        await NotifyAsync(payment, apartment, locked, actor);
+        await events.PublishAsync(new PaymentRecorded(payment, apartment, locked, actor));
         await context.SaveChangesAsync();
         await transaction.CommitAsync();
 
         return await GetAsync(payment.Id);
-    }
-
-    private async Task NotifyAsync(Payment payment, Apartment apartment, List<FeeCharge> paid, Actor actor)
-    {
-        var day = VnClock.DateOf(payment.PaymentDate);
-        var lateCount = paid.Count(c => c.DueDate.HasValue && day > VnClock.AsDate(c.DueDate.Value));
-        var items = string.Join(", ", paid.Select(c => $"{c.FeeCategory!.Name} {c.FeeCollection!.Month:00}/{c.FeeCollection.Year}"));
-
-        await notifications.NotifyApartmentAsync(apartment.Id, actor.Id, "PaymentReceived",
-            $"Đã nhận thanh toán {payment.TotalAmount:N0} đ",
-            $"Phiếu thu {payment.ReceiptNumber} ngày {day:dd/MM/yyyy}: {items}. Cảm ơn quý cư dân!",
-            "/portal/payments", "success");
-        await notifications.NotifyStaffAsync(actor.Id, "Payment",
-            $"Phiếu thu {payment.ReceiptNumber} — căn {apartment.ApartmentCode}",
-            $"{actor.Name} đã thu {payment.TotalAmount:N0} đ ({payment.PaymentMethod})" +
-            (lateCount > 0 ? $", trong đó {lateCount} khoản nộp trễ hạn." : "."),
-            $"/payments?q={Uri.EscapeDataString(payment.ReceiptNumber)}", lateCount > 0 ? "warning" : "success");
     }
 
     public IQueryable<PaymentResponseDto> Project(IQueryable<Payment> query) =>

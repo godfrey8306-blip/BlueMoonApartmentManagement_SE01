@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using BlueMoon.API.Data;
 using BlueMoon.API.DTOs;
 using BlueMoon.API.Infrastructure;
@@ -131,7 +131,8 @@ public class ApartmentsController : ControllerBase
             await _context.Households.AnyAsync(h => h.ApartmentId == id) ||
             await _context.Vehicles.AnyAsync(v => v.ApartmentId == id) ||
             await _context.FeeCharges.AnyAsync(f => f.ApartmentId == id) ||
-            await _context.Payments.AnyAsync(p => p.ApartmentId == id);
+            await _context.Payments.AnyAsync(p => p.ApartmentId == id) ||
+            await _context.Donations.AnyAsync(d => d.ApartmentId == id);
 
         if (hasReferences)
             return Conflict(new { message = "Không thể xóa căn hộ đang có dữ liệu liên quan." });

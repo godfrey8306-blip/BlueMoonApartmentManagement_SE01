@@ -82,6 +82,10 @@ public sealed class FeeChargesController(FeeChargeService charges) : ControllerB
     public async Task<ActionResult<FeeChargeGenerateResultDto>> Generate(FeeChargeGenerateDto dto) =>
         Ok(await charges.GenerateAsync(dto, User.ToActor()));
 
+    [HttpPost("provider-bills")]
+    public async Task<ActionResult<ProviderBillResultDto>> ImportProviderBills(ProviderBillImportDto dto) =>
+        Ok(await charges.ImportProviderBillsAsync(dto, User.ToActor()));
+
     [HttpPost("reminders")]
     public async Task<ActionResult<IssueResultDto>> SendReminders(ReminderRequestDto dto) =>
         Ok(await charges.SendRemindersAsync(dto, User.ToActor()));
