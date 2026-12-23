@@ -34,11 +34,12 @@ dotnet user-secrets set "Jwt:Secret" "thay-bang-chuoi-bi-mat-dai-it-nhat-32-ky-t
 ### Bước 2 – Tạo cơ sở dữ liệu và dữ liệu mẫu
 
 ```bash
+dotnet build BlueMoon.slnx
 dotnet ef database update --project src/BlueMoon.API
 dotnet run --project src/BlueMoon.API -- --seed --exit
 ```
 
-Lệnh đầu tự tạo database nếu chưa có. Lệnh sau nạp dữ liệu mẫu rồi thoát.
+Phải build trước thì `dotnet ef` mới chạy được trên bản clone mới. Lệnh thứ hai tự tạo database nếu chưa có, lệnh thứ ba nạp dữ liệu mẫu rồi thoát.
 
 ### Bước 3 – Chạy
 
@@ -70,6 +71,7 @@ Sao lưu trước khi chạy migration:
 
 ```bash
 pg_dump -h localhost -U postgres -Fc -f bluemoon_db.backup bluemoon_db
+dotnet build BlueMoon.slnx
 dotnet ef database update --project src/BlueMoon.API
 ```
 
